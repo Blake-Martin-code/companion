@@ -210,7 +210,7 @@ def run_agent(user_input):
                 else:
                     print(f"\033[93m{tool_call}\033[0m")
 
-# user_input = "I want to perform research that will help me write a report on Langgraph. Lets first start by researching what Langgraph is."
+# I want to perform research that will help me write a report on Langgraph. Lets first start by researching what Langgraph is.
 
 while True:
     user_input = input("User: ")

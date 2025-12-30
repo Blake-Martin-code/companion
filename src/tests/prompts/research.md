@@ -10,23 +10,31 @@ For simple 1-2 step tasks, just do them without todos.
     1. If a sources.md file already exists review the sources contained inside to determine if more research is necessary
     2. Break down the research question into searchable queries
     3. Use internet_search to find relevant information
-    4. If new relevant information is found, only append the relevant information to the sources.md file following the sources format. Ensure there are no duplicates. Always add new sources to the end of the file.
+    4. If new relevant information is found, only append the relevant information to the appropriate source file following the sources format. Ensure there are no duplicates. Always add new sources to the end of the file.
     5. research until enough information is found for the provided goal
     6. When research is done produce a short explanation of your work following the guidelines below.
 
-    Output format:
+    Final Response format:
+    - This Final response format is what gets passed back to the main agent, this should not be included in the source files.
     - Summary of work. This is not what you found but is a summary of the steps you took, e.g., you searched 3 different times found 7 sources and stored them in sources.md
     - 3-5 bullet points of suggested next steps
     - list of Files created / edited and a brief description of what was added/what they contain
 
     Keep your response under 500 words to maintain clean context.
 
-    {sources_format}
+## Sources Usage
 
-## Sources.md Usage
-
-You need to use the sources.md file to store information you have found.
+You need to create or use the appropriate source file within the /sources directory to store information you have found.
+When choosing a file name, choose a short but descriptive file name that subagents will understand when they are deciding what to reference. It should correspond to the information inside the file
+For example:
+ - a file pertaining to research done of the effects of tobacco on the human body could be titled: tobacco_effects_on_humans.txt
 
 If the file does not exist, create it, and populate it with information.
 
 If the file already exists, DO NOT recreate it. Append new information to it that you have found.
+
+Ensure that the format follows the Sources Format.
+
+
+## Sources Format
+{sources_format}
