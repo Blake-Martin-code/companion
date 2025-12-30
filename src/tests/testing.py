@@ -10,6 +10,7 @@ from langgraph.store.memory import InMemoryStore
 from deepagents.backends import FilesystemBackend
 from langgraph.checkpoint.memory import MemorySaver
 from langchain_core.messages import AIMessage, ToolMessage
+from tools.source_tools import write_sources, edit_sources
 
 load_dotenv(override=True, dotenv_path="/home/blake-martin/Desktop/repos/companion/.env")
 
@@ -44,8 +45,6 @@ llm = ChatOpenAI(
 
 chat_instructions = open("./prompts/chat.md", "r").read()
 
-sources_format = open("./prompts/sources_format.md", "r").read()
-
 # System prompt to steer the agent to be an expert researcher
 research_instructions = open("./prompts/research.md", "r").read()
 
@@ -55,7 +54,7 @@ research_subagent = {
     "name": "research-agent",
     "description": "Performs indepth research on a given topic and returns a breakdown of what was done, key findings, and files created.",
     "system_prompt": research_instructions,
-    "tools": [internet_search],
+    "tools": [internet_search, write_sources, edit_sources],
     # "model": "openai:gpt-4o",  # Optional override, defaults to main agent model
 }
 
@@ -69,7 +68,7 @@ report_subagent = {
 
 
 
-backend = FilesystemBackend(root_dir="./content", virtual_mode=True)
+backend = FilesystemBackend(root_dir=os.getenv("SOURCES_DIR"), virtual_mode=True)
 # composite_backend = lambda rt: CompositeBackend(
 #     default=StateBackend(rt),
 #     routes={
@@ -118,19 +117,6 @@ def extract_updates(event):
     return content, tool_calls
 
 def extract_subagent_tool(tool_id, event):
-    # tool_calls = []
-    # if "tools" in event:
-    #     tools = event["tools"]
-    #     if "messages" in tools:
-    #         messages = tools["messages"]
-    #         for message in messages:
-    #             if isinstance(message, ToolMessage):
-    #                 tool_calls.append({
-    #                     "name": message.name,
-    #                     "id": message.id,
-    #                     "args": message.args if hasattr(message, 'args') else None,
-    #                 })
-    # return tool_calls
 
     tool_calls = []
     if "model" in event:
@@ -163,6 +149,14 @@ def print_subagent_toolcalls(tool_call):
     elif tool_call.get('name') == "write_file":
         file_path = tool_call.get('args').get('file_path')
         print(f"\t \033[38;5;208m Wrote File: {file_path}\033[0m")
+    
+    elif tool_call.get('name') == "write_sources":
+        file_path = tool_call.get('args').get('file_path')
+        print(f"\t \033[38;5;208m Wrote Sources: {file_path}\033[0m")
+    
+    elif tool_call.get('name') == "edit_sources":
+        file_path = tool_call.get('args').get('file_path')
+        print(f"\t \033[38;5;208m Edited Sources: {file_path}\033[0m")
     
     elif tool_call.get('name') == "edit_file":
         file_path = tool_call.get('args').get('file_path')

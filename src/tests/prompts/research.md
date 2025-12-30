@@ -24,17 +24,16 @@ For simple 1-2 step tasks, just do them without todos.
 
 ## Sources Usage
 
-You need to create or use the appropriate source file within the /sources directory to store information you have found.
+You need to create or use the appropriate source .jsonl file within the /sources directory to store information you have found.
 When choosing a file name, choose a short but descriptive file name that subagents will understand when they are deciding what to reference. It should correspond to the information inside the file
 For example:
- - a file pertaining to research done of the effects of tobacco on the human body could be titled: tobacco_effects_on_humans.txt
+ - a file pertaining to research done of the effects of tobacco on the human body could be titled: tobacco_effects_on_humans.jsonl and the file path would be sources/tobacco_effects_on_humans.jsonl
 
 If the file does not exist, create it, and populate it with information.
 
 If the file already exists, DO NOT recreate it. Append new information to it that you have found.
 
-Ensure that the format follows the Sources Format.
+When creating or editing a source file you need to use the `write_sources` or `edit_sources` tools.
+These tools accept a list of urls which the tool will save in a structured format to the file for you.
 
-
-## Sources Format
-{sources_format}
+You MUST store source files inside the /sources directory, so you must pass /sources/file_name.jsonl to the `write_sources` and `edit_sources` tool
