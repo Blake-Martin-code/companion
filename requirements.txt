@@ -1,0 +1,8 @@
+langchain
+langgraph
+langchain-openai
+deepagents
+setuptools
+pydantic
+python-dotenv
+tavily
