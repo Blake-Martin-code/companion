@@ -72,7 +72,7 @@ def write_sources(
         os.makedirs(os.path.dirname(full_path), exist_ok=True)
         with open(full_path, 'w', encoding='utf-8') as f:
             f.write(jsonl_content)
-        print(f'Saved {len(sources)} sources to {full_path}')
+        # print(f'Saved {len(sources)} sources to {full_path}')
         return f"✅ Saved {len(sources)} sources to {full_path}\n📊 Total: {len(sources)} sources\nUse: read_file('{full_path}')"
     except Exception as e:
         print(f'Write failed: {e}')

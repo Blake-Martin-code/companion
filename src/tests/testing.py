@@ -136,6 +136,7 @@ def extract_subagent_tool(tool_id, event):
 def print_subagent_toolcalls(tool_call):
     if tool_call.get('name') == "write_todos":
         print(f"\t \033[38;5;208m Wrote Todos:\033[0m")
+        print(tool_call.get('args').get('todos'))
         for todo in tool_call.get('args').get('todos'):
             print(f"\t\t \033[38;5;208m {todo.get('status')} - {todo.get('content')}\033[0m")
     
