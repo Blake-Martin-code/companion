@@ -138,54 +138,41 @@ def extract_subagent_tool(tool_id, event):
 
 def print_subagent_toolcalls(tool_call):
     if tool_call.get('name') == "write_todos":
-        # print(f"\t \033[38;5;208m Wrote Todos:\033[0m")
         printer.print_dicts(tool_call.get('args').get('todos'), color = "yellow")
-        # for todo in tool_call.get('args').get('todos'):
-        #     print(f"\t\t \033[38;5;208m {todo.get('status')} - {todo.get('content')}\033[0m")
     
     elif tool_call.get('name') == "glob":
-        # print(f"\t \033[38;5;208m Globbed Files: {tool_call}\033[0m")
         printer.print_other(f"\tGlobbed Files: {tool_call}", color = "yellow")
     
     elif tool_call.get('name') == "read_file":
         file_path = tool_call.get('args').get('file_path')
-        # print(f"\t \033[38;5;208m Read File: {file_path}\033[0m")
         printer.print_other(f"\tRead File: {file_path}", color = "yellow")
     
     elif tool_call.get('name') == "write_file":
         file_path = tool_call.get('args').get('file_path')
-        # print(f"\t \033[38;5;208m Wrote File: {file_path}\033[0m")
         printer.print_other(f"\tWrote File: {file_path}", color = "yellow")
     
     elif tool_call.get('name') == "write_sources":
         file_path = tool_call.get('args').get('file_path')
-        # print(f"\t \033[38;5;208m Wrote Sources: {file_path}\033[0m")
         printer.print_other(f"\tWrote Sources: {file_path}", color = "yellow")
     
     elif tool_call.get('name') == "edit_sources":
         file_path = tool_call.get('args').get('file_path')
-        # print(f"\t \033[38;5;208m Edited Sources: {file_path}\033[0m")
         printer.print_other(f"\tEdited Sources: {file_path}", color = "yellow")
     
     elif tool_call.get('name') == "edit_file":
         file_path = tool_call.get('args').get('file_path')
-        # print(f"\t \033[38;5;208m Edited File: {file_path}\033[0m")
         printer.print_other(f"\tEdited File: {file_path}", color = "yellow")
     
     elif tool_call.get('name') == "internet_search":
         query = tool_call.get('args').get('query')
-        # print(f"\t \033[38;5;208m Searched Internet: {query}\033[0m")
         printer.print_other(f"\tSearched Internet: {query}", color = "yellow")
     
     elif tool_call.get('name') == 'ls':
         directory = tool_call.get('args').get('path')
-        # print(f"\t \033[38;5;208m Listed Directory: {directory}\033[0m")
         printer.print_other(f"\tListed Directory: {directory}", color = "yellow")
 
     else:
-        # print(f"\t \033[38;5;208m {tool_call}\033[0m")
         printer.print_other(f"\t{tool_call}", color = "yellow")
-    # print(f"\033[38;5;208m {tool_call}\033[0m")
     
 
 
@@ -216,18 +203,13 @@ def run_agent(user_input):
             content, tool_calls = extract_updates(event)
             
             if content is not None:
-                # print()
-                # print(f"\033[92m{content}\033[0m")
                 printer.print_other("", color = "green")
                 printer.print_other(content, color = "green")
             for tool_call in tool_calls or []:
                 if tool_call.get('name') == "task":
-                    # print(f"\033[93m{tool_call.get('name')}: {tool_call.get('args').get('subagent_type')}\033[0m")
-                    # print('\033[38;5;208mSubagent Tool Calls:\033[0m')
                     printer.print_other(f"{tool_call.get('name')}: {tool_call.get('args').get('subagent_type')}", color = "red")
                     printer.print_other("Subagent Tool Calls:", color = "yellow")
                 else:
-                    # print(f"\033[93m{tool_call}\033[0m")
                     printer.print_other(f"{tool_call}", color = "cyan")
 
 # I want to perform research that will help me write a report on Langgraph. Lets first start by researching what Langgraph is.
