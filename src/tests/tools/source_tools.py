@@ -55,11 +55,8 @@ def write_sources(
                     "content": result.get("raw_content", ""),
                     "extracted_at": result.get("extracted_at", datetime.now().isoformat())
                 }
-                if result.get("raw_content", "") == "":
-                    print(f"No Content for: {url}")
                 sources.append(source)
         except Exception as e:
-            print(f"Failed {url}: {e}")
             continue
     
     if not sources:
@@ -72,10 +69,8 @@ def write_sources(
         os.makedirs(os.path.dirname(full_path), exist_ok=True)
         with open(full_path, 'w', encoding='utf-8') as f:
             f.write(jsonl_content)
-        # print(f'Saved {len(sources)} sources to {full_path}')
         return f"✅ Saved {len(sources)} sources to {full_path}\n📊 Total: {len(sources)} sources\nUse: read_file('{full_path}')"
     except Exception as e:
-        print(f'Write failed: {e}')
         return f"❌ Write failed: {e}"
 
 @tool
@@ -100,7 +95,6 @@ def edit_sources(
     if not os.path.exists(full_path):
         return f"❌ File not found: {full_path}\nCreate first: write_sources(..., '{file_path}')"
     
-    print(f'Editing: {full_path}')
     # Extract new sources
     new_sources = []
     for i, url in enumerate(urls, 1):
@@ -113,11 +107,9 @@ def edit_sources(
                     "content": result.get("raw_content", ""),
                     "extracted_at": result.get("extracted_at", datetime.now().isoformat())
                 }
-                if result.get("raw_content", "") == "":
-                    print(f"No Content for: {url}")
+
                 new_sources.append(source)
         except Exception as e:
-            print(f"Failed {url}: {e}")
             continue
     
     if not new_sources:
@@ -133,8 +125,6 @@ def edit_sources(
         with open(full_path, 'r') as f:
             total = sum(1 for line in f if line.strip())
         
-        print(f'Appended {len(new_sources)} sources to {full_path}\nTotal: {total} sources')
         return f"✅ Appended {len(new_sources)} sources to {full_path}\n📊 Total: {total} sources"
     except Exception as e:
-        print(f'Append failed: {e}')
         return f"❌ Append failed: {e}"
