@@ -1,6 +1,6 @@
 from deepagents.backends import CompositeBackend, StateBackend, StoreBackend
+from langchain_core.messages import AIMessage, ToolMessage, AIMessageChunk
 from tools.source_tools import write_sources, edit_sources
-from langchain_core.messages import AIMessage, ToolMessage
 from helpers.terminal_printer import TerminalDictPrinter
 from langgraph.checkpoint.memory import MemorySaver
 from deepagents.backends import FilesystemBackend
@@ -101,7 +101,7 @@ config = {
 
 stream_mode = [
     "updates", 
-    # "messages", 
+    "messages", 
     # "values"
 ]
 
@@ -206,6 +206,7 @@ def print_main_agent_toolcalls(tool_call):
 def run_agent(user_input):
 
     current_tool_id = None
+    streaming = False
 
     for event in agent.stream({"messages": [{"role": "user", "content": user_input}]}, stream_mode=stream_mode, config=config, subgraphs=True):
         # print(event, "\n------")
@@ -221,19 +222,33 @@ def run_agent(user_input):
         # continue
 
         if tool is not None and tool_id is not None:
+            if streaming:
+                streaming = False
+                printer.end_stream()
             tool_calls = extract_subagent_tool(tool_id, event)
             if tool_calls:
                 for tool_call in tool_calls or []:
                     print_subagent_toolcalls(tool_call)
 
         elif event_type == "updates":
+            if streaming:
+                streaming = False
+                printer.end_stream()
             content, tool_calls = extract_updates(event)
             
-            if content is not None:
-                printer.print_other("", color = "green")
-                printer.print_other(content, color = "green")
+            # if content is not None:
+            #     printer.print_other("", color = "green")
+            #     printer.print_other(content, color = "green")
             for tool_call in tool_calls or []:
                 print_main_agent_toolcalls(tool_call)
+        
+        elif event_type == "messages":
+            if not streaming:
+                streaming = True
+                printer.stream_token("Agent: ", color = "green")
+            event = event[0]
+            if isinstance(event, AIMessageChunk):
+                printer.stream_token(event.content, color = "green")
 
 
 def list_directory():

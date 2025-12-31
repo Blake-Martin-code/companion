@@ -27,6 +27,9 @@ class TerminalDictPrinter:
         self.other_stuff = []  # Store the actual content, not just count
         self.tracking_started = False
         self.first_dict_printed = False  # Track if print_dicts has been called
+        self.streaming = False  # Track if we're currently streaming
+        self.stream_buffer = ""  # Buffer for current stream
+        self.stream_color = None  # Color for current stream
 
     def set_starting_point(self):
         """Mark the current position as the starting point for dictionary printing"""
@@ -34,6 +37,9 @@ class TerminalDictPrinter:
         self.other_stuff = []
         self.tracking_started = True
         self.first_dict_printed = False
+        self.streaming = False
+        self.stream_buffer = ""
+        self.stream_color = None
 
     def print_dicts(self, dicts, color=None):
         """Print or update the dictionary section
@@ -105,62 +111,48 @@ class TerminalDictPrinter:
             if self.first_dict_printed:
                 self.other_stuff.append(text)
 
+    def stream_token(self, token, color=None):
+        """Stream a token to the screen (no newline until end_stream is called)
+        
+        Args:
+            token: The token/text to append to current stream
+            color: Optional color name (only applied on first token of stream)
+        """
+        if not self.streaming:
+            # Start new stream
+            self.streaming = True
+            self.stream_buffer = ""
+            self.stream_color = color
+            if color and color in self.COLORS:
+                sys.stdout.write(self.COLORS[color])
+        
+        self.stream_buffer += token
+        sys.stdout.write(token)
+        sys.stdout.flush()
 
-# Example usage:
-if __name__ == "__main__":
-    import time
+    def end_stream(self):
+        """End the current stream and finalize the line"""
+        if not self.streaming:
+            return
+        
+        # Reset color if we had one
+        if self.stream_color and self.stream_color in self.COLORS:
+            sys.stdout.write(self.RESET)
+        
+        # Print newline
+        sys.stdout.write("\n")
+        sys.stdout.flush()
+        
+        # Store the complete line in other_stuff
+        if self.first_dict_printed:
+            if self.stream_color and self.stream_color in self.COLORS:
+                colored_text = f"{self.COLORS[self.stream_color]}{self.stream_buffer}{self.RESET}"
+                self.other_stuff.append(colored_text)
+            else:
+                self.other_stuff.append(self.stream_buffer)
+        
+        # Reset streaming state
+        self.streaming = False
+        self.stream_buffer = ""
+        self.stream_color = None
 
-    printer = TerminalDictPrinter()
-
-    # First section
-    printer.set_starting_point()
-    dicts1 = [
-        {"status": "pending", "content": "Task 1"},
-        {"status": "pending", "content": "Task 2"},
-        {"status": "pending", "content": "Task 3"}
-    ]
-    printer.print_other("--- Started ---", color="cyan")
-    printer.print_dicts(dicts1, color="yellow")
-    printer.print_other("--- Processing ---", color="cyan")
-    printer.print_other("Some other information", color="cyan")
-    time.sleep(2)
-
-    # Update with new status
-    dicts2 = [
-        {"status": "complete", "content": "Task 1"},
-        {"status": "running", "content": "Task 2"},
-        {"status": "pending", "content": "Task 3"}
-    ]
-    printer.print_dicts(dicts2, color="yellow")
-    printer.print_other("--- Updated ---", color="cyan")
-    printer.print_other("More information here", color="cyan")
-    time.sleep(2)
-
-    # Update again with longer list
-    dicts3 = [
-        {"status": "complete", "content": "Task 1"},
-        {"status": "complete", "content": "Task 2"},
-        {"status": "complete", "content": "Task 3"},
-        {"status": "pending", "content": "Task 4"},
-        {"status": "pending", "content": "Task 5"}
-    ]
-    printer.print_dicts(dicts3, color="yellow")
-    printer.print_other("--- All tasks loaded ---", color="cyan")
-    time.sleep(2)
-
-    # Start a new section at the bottom
-    printer.set_starting_point()
-    new_dicts = [
-        {"status": "waiting", "content": "New Task A"},
-        {"status": "waiting", "content": "New Task B"}
-    ]
-    printer.print_dicts(new_dicts, color="yellow")
-    printer.print_other("--- New section ---", color="cyan")
-    time.sleep(2)
-
-    new_dicts_updated = [
-        {"status": "running", "content": "New Task A"},
-        {"status": "complete", "content": "New Task B"}
-    ]
-    printer.print_dicts(new_dicts_updated, color="yellow")
-    printer.print_other("--- Done ---", color="cyan")
