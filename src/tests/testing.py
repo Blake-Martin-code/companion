@@ -10,6 +10,7 @@ from langchain_openai import ChatOpenAI
 from tavily import TavilyClient
 from dotenv import load_dotenv
 from typing import Literal
+import subprocess
 import os
 
 load_dotenv(override=True, dotenv_path="/home/blake-martin/Desktop/repos/companion/.env")
@@ -71,7 +72,7 @@ report_subagent = {
 
 
 
-backend = FilesystemBackend(root_dir=os.getenv("SOURCES_DIR"), virtual_mode=True)
+backend = FilesystemBackend(root_dir=os.path.join(os.getenv("ROOT_DIR"), "content"), virtual_mode=True)
 # composite_backend = lambda rt: CompositeBackend(
 #     default=StateBackend(rt),
 #     routes={
@@ -212,11 +213,49 @@ def run_agent(user_input):
                 else:
                     printer.print_other(f"{tool_call}", color = "cyan")
 
+
+def list_directory():
+    printer.print_other(f"Listing directory:", color = "white")
+    result = subprocess.run(["tree", "./content"], capture_output=True, text=True)
+    printer.print_other(result.stdout, color = "yellow")
+
+
+def cat_file(command):
+
+    if len(command) < 2:
+        printer.print_other(f"Usage: /cat <file_path>", color = "red")
+
+    file_path = os.path.join(os.getenv("ROOT_DIR"), "content", command[1])
+    if not os.path.exists(file_path):
+        printer.print_other(f"File not found: {file_path}", color = "red")
+        return
+
+    with open(file_path, "r") as file:
+        printer.print_other(file.read(), color = "yellow")
+
+
+
+def parse_command(command):
+    command = command[1:].split(" ")
+    match command[0]:
+        case "ls":
+            list_directory()
+        case "cat":
+            cat_file(command)
+        case _:
+            printer.print_other(f"Unknown command: {command[0]}", color = "red")
+    
+
 # I want to perform research that will help me write a report on Langgraph. Lets first start by researching what Langgraph is.
 
 while True:
     user_input = input("User: ")
-    if user_input == 'q' or user_input == 'quit':
+
+    if user_input == '/q' or user_input == '/quit':
         break
+
+    if user_input.startswith("/"):
+        parse_command(user_input)
+        continue
 
     run_agent(user_input)

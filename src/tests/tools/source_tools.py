@@ -12,7 +12,8 @@ load_dotenv(override=True, dotenv_path="/home/blake-martin/Desktop/repos/compani
 TAVILY_API_KEY = os.getenv("TAVILY_API_KEY")
 tavily = TavilyClient(api_key=TAVILY_API_KEY)
 
-SOURCES_DIR = os.getenv("SOURCES_DIR")
+ROOT_DIR = os.path.join(os.getenv("ROOT_DIR"), "content")
+
 
 
 @tool
@@ -38,7 +39,7 @@ def write_sources(
     """
     # Strip leading slashes to ensure os.path.join works correctly
     file_path = file_path.lstrip('/')
-    full_path = os.path.join(SOURCES_DIR, file_path)
+    full_path = os.path.join(ROOT_DIR, file_path)
     if not full_path.endswith('.jsonl'):
         full_path = full_path.rstrip('.jsonl') + '.jsonl'
     
@@ -92,7 +93,7 @@ def edit_sources(
     """
     # Strip leading slashes to ensure os.path.join works correctly
     file_path = file_path.lstrip('/')
-    full_path = os.path.join(SOURCES_DIR, file_path)
+    full_path = os.path.join(ROOT_DIR, file_path)
     if not full_path.endswith('.jsonl'):
         full_path = full_path.rstrip('.jsonl') + '.jsonl'
     
