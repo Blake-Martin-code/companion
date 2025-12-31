@@ -64,7 +64,7 @@ research_subagent = {
 
 report_subagent = {
     "name": "report-agent",
-    "description": "Generates a report based on research that has been done and is available in the sources.md file.",
+    "description": "Expert at report writing and editing. Excels at using the information stored in the file system to generate and edit reports.",
     "system_prompt": report_instructions,
     "tools": [],
 }
@@ -139,7 +139,7 @@ def extract_subagent_tool(tool_id, event):
 
 def print_subagent_toolcalls(tool_call):
     if tool_call.get('name') == "write_todos":
-        printer.print_dicts(tool_call.get('args').get('todos'), color = "yellow")
+        printer.print_dicts(tool_call.get('args').get('todos'), color = "magenta")
     
     elif tool_call.get('name') == "glob":
         printer.print_other(f"\tGlobbed Files: {tool_call}", color = "yellow")
@@ -174,7 +174,33 @@ def print_subagent_toolcalls(tool_call):
 
     else:
         printer.print_other(f"\t{tool_call}", color = "yellow")
-    
+
+
+def print_main_agent_toolcalls(tool_call):
+
+    if tool_call.get('name') == "task":
+        printer.print_other(f"{tool_call.get('name')}: {tool_call.get('args').get('subagent_type')}", color = "red")
+        printer.print_other("Subagent Tool Calls:", color = "yellow")
+    elif tool_call.get('name') == "write_todos":
+        for todo in tool_call.get('args').get('todos'):
+            printer.print_other(f"\t{todo.get('status')}: {todo.get('content')}", color = "magenta")
+    elif tool_call.get('name') == "internet_search":
+        query = tool_call.get('args').get('query')
+        printer.print_other(f"\tSearched Internet: {query}", color = "cyan")
+    elif tool_call.get('name') == "ls":
+        directory = tool_call.get('args').get('path')
+        printer.print_other(f"\tListed Directory: {directory}", color = "cyan")
+    elif tool_call.get('name') == "read_file":
+        file_path = tool_call.get('args').get('file_path')
+        printer.print_other(f"\tRead File: {file_path}", color = "cyan")
+    elif tool_call.get('name') == "write_file":
+        file_path = tool_call.get('args').get('file_path')
+        printer.print_other(f"\tWrote File: {file_path}", color = "cyan")
+    elif tool_call.get('name') == "edit_file":
+        file_path = tool_call.get('args').get('file_path')
+        printer.print_other(f"\tEdited File: {file_path}", color = "cyan")
+    else:
+        printer.print_other(f"\t{tool_call}", color = "cyan")
 
 
 def run_agent(user_input):
@@ -207,11 +233,7 @@ def run_agent(user_input):
                 printer.print_other("", color = "green")
                 printer.print_other(content, color = "green")
             for tool_call in tool_calls or []:
-                if tool_call.get('name') == "task":
-                    printer.print_other(f"{tool_call.get('name')}: {tool_call.get('args').get('subagent_type')}", color = "red")
-                    printer.print_other("Subagent Tool Calls:", color = "yellow")
-                else:
-                    printer.print_other(f"{tool_call}", color = "cyan")
+                print_main_agent_toolcalls(tool_call)
 
 
 def list_directory():
