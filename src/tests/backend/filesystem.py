@@ -49,9 +49,8 @@ class CustomFilesystemBackend(BackendProtocol):
         if not clean_path or clean_path in ['.', '/']:
             return str(self.root_path)
         
-        # Ensure safe path (prevent traversal)
-        rel_path = Path(clean_path).resolve().relative_to(Path.cwd())
-        return str(self.root_path / rel_path)
+        # Directly join with root_path - no need for relative_to
+        return str(self.root_path / clean_path)
     
     # ========== REQUIRED BackendProtocol METHODS ==========
     
@@ -71,7 +70,8 @@ class CustomFilesystemBackend(BackendProtocol):
                     ))
             return entries
         except Exception as e:
-            return str(e)
+            # Return empty list on error - deepagents expects List[FileInfo]
+            return []
     
     def read(self, file_path: str, offset: int = 0, limit: int = 2000) -> str:
         """Fetch file content; return numbered content or error string."""
@@ -86,31 +86,31 @@ class CustomFilesystemBackend(BackendProtocol):
         except Exception as e:
             return f"❌ Read error: {str(e)}"
     
-def grep_raw(self, pattern: str, path: str | None = None, glob: str | None = None) -> List[dict] | str:
-    """Search files for pattern (filter server-side if possible)."""
-    
-    try:
-        matches: List[dict] = []
-        search_root = Path(self.root_path) if path is None else Path(self._key(path))
+    def grep_raw(self, pattern: str, path: str | None = None, glob: str | None = None) -> List[dict] | str:
+        """Search files for pattern (filter server-side if possible)."""
         
-        import fnmatch
-        for file_path in search_root.rglob('*') if glob is None else search_root.rglob(glob or '**/*'):
-            if file_path.is_file():
-                try:
-                    with open(file_path, 'r', encoding='utf-8') as f:
-                        for i, line in enumerate(f, 1):
-                            if pattern in line:
-                                matches.append({
-                                    "path": str(file_path.relative_to(self.root_path)),
-                                    "line": i,
-                                    "line_number": i,  # Include both for compatibility
-                                    "text": line.strip()
-                                })
-                except:
-                    continue
-        return matches[:100]  # Limit results
-    except Exception as e:
-        return f"❌ grep_raw error: {str(e)}"
+        try:
+            matches: List[dict] = []
+            search_root = Path(self.root_path) if path is None else Path(self._key(path))
+            
+            import fnmatch
+            for file_path in search_root.rglob('*') if glob is None else search_root.rglob(glob or '**/*'):
+                if file_path.is_file():
+                    try:
+                        with open(file_path, 'r', encoding='utf-8') as f:
+                            for i, line in enumerate(f, 1):
+                                if pattern in line:
+                                    matches.append({
+                                        "path": str(file_path.relative_to(self.root_path)),
+                                        "line": i,
+                                        "line_number": i,  # Include both for compatibility
+                                        "text": line.strip()
+                                    })
+                    except:
+                        continue
+            return matches[:100]  # Limit results
+        except Exception as e:
+            return f"❌ grep_raw error: {str(e)}"
     
     def glob_info(self, pattern: str, path: str = "/") -> List[FileInfo]:
         """Apply glob relative to path across files."""
@@ -129,25 +129,26 @@ def grep_raw(self, pattern: str, path: str | None = None, glob: str | None = Non
                     ))
             return entries
         except Exception as e:
-            return str(e)
+            # Return empty list on error - deepagents expects List[FileInfo]
+            return []
     
     def write(self, file_path: str, content: str) -> WriteResult:
         """Create new file (create-only semantics)."""
         physical_path = Path(self._key(file_path))
         
+        # Size check
+        size_bytes = len(content.encode('utf-8'))
+        if size_bytes > self.max_file_size_mb * 1024 * 1024:
+            return WriteResult(path=file_path, error=f"File exceeds {self.max_file_size_mb}MB limit")
+        
         try:
-            # Size check
-            size_bytes = len(content.encode('utf-8'))
-            if size_bytes > self.max_file_size_mb * 1024 * 1024:
-                raise ValueError(f"File exceeds {self.max_file_size_mb}MB limit")
-            
             physical_path.parent.mkdir(parents=True, exist_ok=True)
             with open(physical_path, 'w', encoding='utf-8') as f:
                 f.write(content)
             
-            return WriteResult(path=file_path, files_update=None)
+            return WriteResult(path=file_path)
         except Exception as e:
-            raise ValueError(f"Write failed: {str(e)}")
+            return WriteResult(path=file_path, error=f"Write failed: {str(e)}")
     
     def edit(self, file_path: str, old_string: str, new_string: str, replace_all: bool = False) -> EditResult:
         """Read → replace (first or all) → write → return occurrences."""
@@ -164,10 +165,13 @@ def grep_raw(self, pattern: str, path: str | None = None, glob: str | None = Non
             else:
                 new_content = content.replace(old_string, new_string, 1)
             
-            self.write(file_path, new_content)
+            write_result = self.write(file_path, new_content)
+            if hasattr(write_result, 'error') and write_result.error:
+                return EditResult(path=file_path, occurrences=0, error=write_result.error)
+            
             return EditResult(path=file_path, occurrences=occurrences)
         except Exception as e:
-            raise ValueError(f"Edit failed: {str(e)}")
+            return EditResult(path=file_path, occurrences=0, error=f"Edit failed: {str(e)}")
 
 # Factory unchanged
 def make_user_filesystem_backend(runtime):

@@ -108,10 +108,9 @@ config = {
     }
 }
 
-context = ChatAgentContext(
-    user_id="blake.martin",
-    session_id="session_1234"
-)
+user_id = "blake.martin"
+session_id = "session_1234"
+context = ChatAgentContext(user_id=user_id, session_id=session_id)
 
 stream_mode = [
     "updates", 
@@ -157,6 +156,10 @@ def print_subagent_toolcalls(tool_call):
     
     elif tool_call.get('name') == "glob":
         printer.print_other(f"\tGlobbed Files: {tool_call}", color = "yellow")
+    
+    elif tool_call.get('name') == "grep":
+        pattern = tool_call.get('args').get('pattern')
+        printer.print_other(f"\tGrepped: {pattern}", color = "yellow")
     
     elif tool_call.get('name') == "read_file":
         file_path = tool_call.get('args').get('file_path')
@@ -260,17 +263,17 @@ def run_agent(user_input, context):
                 print_main_agent_toolcalls(tool_call)
         
         elif event_type == "messages":
-            if not streaming:
-                streaming = True
-                printer.stream_token("Agent: ", color = "green")
-            event = event[0]
-            if isinstance(event, AIMessageChunk):
-                printer.stream_token(event.content, color = "green")
+            message_event = event[0]
+            if isinstance(message_event, AIMessageChunk):
+                if not streaming:
+                    streaming = True
+                    printer.stream_token("Agent: ", color = "green")
+                printer.stream_token(message_event.content, color = "green")
 
 
 def list_directory():
     printer.print_other(f"Listing directory:", color = "white")
-    result = subprocess.run(["tree", "./content"], capture_output=True, text=True)
+    result = subprocess.run(["tree", os.path.join(os.getenv("ROOT_DIR"), user_id, session_id)], capture_output=True, text=True)
     printer.print_other(result.stdout, color = "yellow")
 
 
@@ -279,7 +282,7 @@ def cat_file(command):
     if len(command) < 2:
         printer.print_other(f"Usage: /cat <file_path>", color = "red")
 
-    file_path = os.path.join(os.getenv("ROOT_DIR"), "content", command[1])
+    file_path = os.path.join(os.getenv("ROOT_DIR"), user_id, session_id, command[1])
     if not os.path.exists(file_path):
         printer.print_other(f"File not found: {file_path}", color = "red")
         return
