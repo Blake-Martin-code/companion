@@ -107,6 +107,9 @@ Examples: `pytest /foo/bar/tests` (good), `cd /foo/bar && pytest tests` (bad)
 
 Always use absolute paths starting with /.
 
+### File Output
+Store your created files in the /artifacts directory unless explicitly asked to store elsewhere
+
 ### internet_search
 Search for documentation, error solutions, and code examples.
 

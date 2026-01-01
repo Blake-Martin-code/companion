@@ -1,8 +1,10 @@
 from deepagents.backends import CompositeBackend, StateBackend, StoreBackend
 from langchain_core.messages import AIMessage, ToolMessage, AIMessageChunk
+from backend.filesystem import make_user_filesystem_backend
 from tools.source_tools import write_sources, edit_sources
 from helpers.terminal_printer import TerminalDictPrinter
 from langgraph.checkpoint.memory import MemorySaver
+from states.state_objects import ChatAgentContext
 from deepagents.backends import FilesystemBackend
 from langgraph.store.memory import InMemoryStore
 from deepagents import create_deep_agent
@@ -11,7 +13,10 @@ from tavily import TavilyClient
 from dotenv import load_dotenv
 from typing import Literal
 import subprocess
+import warnings
 import os
+
+warnings.filterwarnings("ignore", message=".*Pydantic serializer warnings.*")
 
 load_dotenv(override=True, dotenv_path="/home/blake-martin/Desktop/repos/companion/.env")
 
@@ -83,21 +88,30 @@ backend = FilesystemBackend(root_dir=os.path.join(os.getenv("ROOT_DIR"), "conten
 
 subagents = [research_subagent, report_subagent]
 checkpointer = MemorySaver()
+from langgraph.store.memory import InMemoryStore
 
 agent = create_deep_agent(
     model=llm,
     tools=[],
     system_prompt=chat_instructions,
     subagents=subagents,
-    backend=backend,
+    store=InMemoryStore(),
+    # backend=backend,
+    backend=make_user_filesystem_backend,
     checkpointer=checkpointer,
+    context_schema=ChatAgentContext,
 )
 
 config = {
     "configurable": {
-        "thread_id": "123"
+        "thread_id": "thread_1"
     }
 }
+
+context = ChatAgentContext(
+    user_id="blake.martin",
+    session_id="session_1234"
+)
 
 stream_mode = [
     "updates", 
@@ -199,16 +213,22 @@ def print_main_agent_toolcalls(tool_call):
     elif tool_call.get('name') == "edit_file":
         file_path = tool_call.get('args').get('file_path')
         printer.print_other(f"\tEdited File: {file_path}", color = "cyan")
+    elif tool_call.get('name') == "grep":
+        pattern = tool_call.get('args').get('pattern')
+        printer.print_other(f"\tGrepped: {pattern}", color = "cyan")
+    elif tool_call.get('name') == "glob":
+        pattern = tool_call.get('args').get('pattern')
+        printer.print_other(f"\tGlobbed: {pattern}", color = "cyan")
     else:
         printer.print_other(f"\t{tool_call}", color = "cyan")
 
 
-def run_agent(user_input):
+def run_agent(user_input, context):
 
     current_tool_id = None
     streaming = False
 
-    for event in agent.stream({"messages": [{"role": "user", "content": user_input}]}, stream_mode=stream_mode, config=config, subgraphs=True):
+    for event in agent.stream({"messages": [{"role": "user", "content": user_input}]}, stream_mode=stream_mode, config=config, subgraphs=True, context=context):
         # print(event, "\n------")
         tool = event[0]
         tool_id = event[0][0].split(":")[-1] if tool else None
@@ -236,9 +256,6 @@ def run_agent(user_input):
                 printer.end_stream()
             content, tool_calls = extract_updates(event)
             
-            # if content is not None:
-            #     printer.print_other("", color = "green")
-            #     printer.print_other(content, color = "green")
             for tool_call in tool_calls or []:
                 print_main_agent_toolcalls(tool_call)
         
@@ -295,4 +312,4 @@ while True:
         parse_command(user_input)
         continue
 
-    run_agent(user_input)
+    run_agent(user_input, context)

@@ -1,25 +1,26 @@
-import os
-import json
-import tempfile
-from typing import List, Optional
+from langchain.tools import tool, ToolRuntime
 from langchain_core.tools import tool
+from typing import List, Optional
 from tavily import TavilyClient
 from dotenv import load_dotenv
 from datetime import datetime
+import json
+import os
 
 load_dotenv(override=True, dotenv_path="/home/blake-martin/Desktop/repos/companion/.env")
 
 TAVILY_API_KEY = os.getenv("TAVILY_API_KEY")
 tavily = TavilyClient(api_key=TAVILY_API_KEY)
 
-ROOT_DIR = os.path.join(os.getenv("ROOT_DIR"), "content")
+ROOT_DIR = os.path.join(os.getenv("ROOT_DIR"))
 
 
 
 @tool
 def write_sources(
     urls: List[str],
-    file_path: str = "sources.jsonl"
+    file_path: str,
+    runtime: ToolRuntime
 ) -> str:
     """Write a new .jsonl source file containing extracted content from multiple URLs.
 
@@ -39,7 +40,7 @@ def write_sources(
     """
     # Strip leading slashes to ensure os.path.join works correctly
     file_path = file_path.lstrip('/')
-    full_path = os.path.join(ROOT_DIR, file_path)
+    full_path = os.path.join(ROOT_DIR, runtime.context.get("user_id"), runtime.context.get("session_id"), file_path)
     if not full_path.endswith('.jsonl'):
         full_path = full_path.rstrip('.jsonl') + '.jsonl'
     
@@ -76,7 +77,8 @@ def write_sources(
 @tool
 def edit_sources(
     urls: List[str],
-    file_path: str
+    file_path: str,
+    runtime: ToolRuntime
 ) -> str:
     """Append new extracted sources to an existing .jsonl file.
 
@@ -88,7 +90,7 @@ def edit_sources(
     """
     # Strip leading slashes to ensure os.path.join works correctly
     file_path = file_path.lstrip('/')
-    full_path = os.path.join(ROOT_DIR, file_path)
+    full_path = os.path.join(ROOT_DIR, runtime.context.get("user_id"), runtime.context.get("session_id"), file_path)
     if not full_path.endswith('.jsonl'):
         full_path = full_path.rstrip('.jsonl') + '.jsonl'
     
