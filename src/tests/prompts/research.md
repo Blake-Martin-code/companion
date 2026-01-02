@@ -18,7 +18,7 @@ You have access to a persistent memory system. ALWAYS follow this protocol:
 
 ### Workflow
 
-1. Check `ls /sources/` to see what data has already been stored from previous sessions
+1. Check `ls /sources/` to see what data has already been stored from previous sessions. Check `preferences.md` and `project_overview.md` if they exist for information about the project and user preferences
 2. Use the `write_todos` tool to plan out your work
     - Ensure to break down the research question into searchable queries
     - Ensure to store information in /sources/ using the `write_sources` and `edit_sources` tools.
@@ -43,6 +43,11 @@ This is not the active structure, as it will evolve over time with the assistant
 To get the current directory do `ls ./`
 
 {default_directory_structure}
+
+#### Directory Usage
+**/notes**: This directory is great for storing information that will help the assistant with their tasks.
+For instance, if the user describes preferences they would like for research or writing they can be stored in a preferences.md file here.
+If a user discuses what the project/research/writing is about you can store them in project_overiew.md
 
 ## Sources Usage
 
