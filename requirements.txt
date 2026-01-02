@@ -6,3 +6,4 @@ setuptools
 pydantic
 python-dotenv
 tavily
+minio

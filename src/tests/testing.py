@@ -1,8 +1,10 @@
-from tools.source_tools import WriteSourcesTool, EditSourcesTool, SourceToolInput
+# from tools.source_tools import WriteSourcesTool, EditSourcesTool, SourceToolInput
+from tools.source_tools_s3 import WriteSourcesToolS3, EditSourcesToolS3, SourceToolInput
 from deepagents.backends import CompositeBackend, StateBackend, StoreBackend
 from langchain_core.messages import AIMessage, ToolMessage, AIMessageChunk
 from langchain_core.tools import StructuredTool
 from backend.filesystem import make_user_filesystem_backend
+from backend.s3 import make_s3_backend
 from helpers.terminal_printer import TerminalDictPrinter
 from langgraph.checkpoint.memory import MemorySaver
 from states.state_objects import ChatAgentContext
@@ -75,8 +77,11 @@ research_instructions = open("./prompts/research.md", "r").read().format(default
 report_instructions = open("./prompts/report.md", "r").read().format(default_directory_structure=filesystem_structure_prompt)
 
 # Instantiate source tool services
-write_sources_service = WriteSourcesTool()
-edit_sources_service = EditSourcesTool()
+# write_sources_service = WriteSourcesTool()
+# edit_sources_service = EditSourcesTool()
+
+write_sources_service = WriteSourcesToolS3()
+edit_sources_service = EditSourcesToolS3()
 
 # Create StructuredTool instances from the service methods
 write_sources = StructuredTool.from_function(
@@ -124,7 +129,8 @@ subagents = [research_subagent, report_subagent]
 checkpointer = MemorySaver()
 
 # Create a backend factory that includes the filesystem dictionary
-backend_factory = lambda runtime: make_user_filesystem_backend(runtime, filesystem=filesystem)
+# backend_factory = lambda runtime: make_user_filesystem_backend(runtime, filesystem=filesystem)
+backend_factory = lambda runtime: make_s3_backend(runtime, filesystem=filesystem)
 
 agent = create_deep_agent(
     model=llm,
