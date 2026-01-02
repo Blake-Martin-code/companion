@@ -1,7 +1,8 @@
+from tools.source_tools import WriteSourcesTool, EditSourcesTool, SourceToolInput
 from deepagents.backends import CompositeBackend, StateBackend, StoreBackend
 from langchain_core.messages import AIMessage, ToolMessage, AIMessageChunk
+from langchain_core.tools import StructuredTool
 from backend.filesystem import make_user_filesystem_backend
-from tools.source_tools import write_sources, edit_sources
 from helpers.terminal_printer import TerminalDictPrinter
 from langgraph.checkpoint.memory import MemorySaver
 from states.state_objects import ChatAgentContext
@@ -72,6 +73,25 @@ chat_instructions = open("./prompts/chat.md", "r").read().format(default_directo
 research_instructions = open("./prompts/research.md", "r").read().format(default_directory_structure=filesystem_structure_prompt)
 
 report_instructions = open("./prompts/report.md", "r").read().format(default_directory_structure=filesystem_structure_prompt)
+
+# Instantiate source tool services
+write_sources_service = WriteSourcesTool()
+edit_sources_service = EditSourcesTool()
+
+# Create StructuredTool instances from the service methods
+write_sources = StructuredTool.from_function(
+    func=write_sources_service.write_sources,
+    name="write_sources",
+    description="Write a new .jsonl source file containing extracted content from multiple URLs.",
+    args_schema=SourceToolInput
+)
+
+edit_sources = StructuredTool.from_function(
+    func=edit_sources_service.edit_sources,
+    name="edit_sources",
+    description="Append new extracted sources to an existing .jsonl file.",
+    args_schema=SourceToolInput
+)
 
 research_subagent = {
     "name": "research-agent",
