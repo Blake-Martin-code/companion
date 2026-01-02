@@ -15,6 +15,53 @@ tavily = TavilyClient(api_key=TAVILY_API_KEY)
 ROOT_DIR = os.path.join(os.getenv("ROOT_DIR"))
 
 
+def dedupe_urls(urls: List[str]) -> List[str]:
+    """Remove duplicate URLs from a list while preserving order.
+    
+    Args:
+        urls: List of URLs that may contain duplicates
+        
+    Returns:
+        List of unique URLs in original order
+    """
+    seen = set()
+    unique_urls = []
+    for url in urls:
+        # Normalize URL by stripping whitespace and converting to lowercase for comparison
+        normalized = url.strip().lower()
+        if normalized not in seen and normalized:
+            seen.add(normalized)
+            unique_urls.append(url.strip())
+    return unique_urls
+
+
+def get_existing_urls(file_path: str) -> set:
+    """Extract all URLs from an existing .jsonl source file.
+    
+    Args:
+        file_path: Full path to the .jsonl file
+        
+    Returns:
+        Set of URLs (normalized to lowercase) found in the file
+    """
+    existing_urls = set()
+    try:
+        if os.path.exists(file_path):
+            with open(file_path, 'r', encoding='utf-8') as f:
+                for line in f:
+                    line = line.strip()
+                    if line:
+                        try:
+                            data = json.loads(line)
+                            url = data.get('url', '').strip().lower()
+                            if url:
+                                existing_urls.add(url)
+                        except json.JSONDecodeError:
+                            continue
+    except Exception:
+        pass
+    return existing_urls
+
 
 @tool
 def write_sources(
@@ -38,8 +85,20 @@ def write_sources(
         write_sources(["https://wikipedia.org/..."], "wiki.jsonl")
         write_sources(search_results, "climate.jsonl", append=True)
     """
+
+    # Verify that the file_path includes /sources directory
+    if not file_path.startswith('sources/') and '/sources/' not in file_path:
+        return f"❌ Invalid file path: '{file_path}'\n📁 Files must be stored in the /sources directory.\n💡 Example: 'sources/climate.jsonl' or '/sources/research.jsonl'"
+    
+    # Deduplicate URLs in the input list
+    urls = dedupe_urls(urls)
+    
+    if not urls:
+        return "❌ No valid URLs provided after deduplication"
+    
     # Strip leading slashes to ensure os.path.join works correctly
     file_path = file_path.lstrip('/')
+    
     full_path = os.path.join(ROOT_DIR, runtime.context.get("user_id"), runtime.context.get("session_id"), file_path)
     if not full_path.endswith('.jsonl'):
         full_path = full_path.rstrip('.jsonl') + '.jsonl'
@@ -88,8 +147,20 @@ def edit_sources(
 
     Use after write_sources to build growing research collections.
     """
+
+    # Verify that the file_path includes /sources directory
+    if not file_path.startswith('sources/') and '/sources/' not in file_path:
+        return f"❌ Invalid file path: '{file_path}'\n📁 Files must be stored in the /sources directory.\n💡 Example: 'sources/climate.jsonl' or '/sources/research.jsonl'"
+    
+    # Deduplicate URLs in the input list
+    urls = dedupe_urls(urls)
+    
+    if not urls:
+        return "❌ No valid URLs provided after deduplication"
+    
     # Strip leading slashes to ensure os.path.join works correctly
     file_path = file_path.lstrip('/')
+    
     full_path = os.path.join(ROOT_DIR, runtime.context.get("user_id"), runtime.context.get("session_id"), file_path)
     if not full_path.endswith('.jsonl'):
         full_path = full_path.rstrip('.jsonl') + '.jsonl'
@@ -97,9 +168,20 @@ def edit_sources(
     if not os.path.exists(full_path):
         return f"❌ File not found: {full_path}\nCreate first: write_sources(..., '{file_path}')"
     
+    # Get existing URLs from the file
+    existing_urls = get_existing_urls(full_path)
+    
+    # Filter out URLs that already exist in the file
+    new_urls = [url for url in urls if url.strip().lower() not in existing_urls]
+    
+    if not new_urls:
+        return f"❌ All {len(urls)} URLs already exist in {full_path}. No new sources to add."
+    
+    skipped_count = len(urls) - len(new_urls)
+    
     # Extract new sources
     new_sources = []
-    for i, url in enumerate(urls, 1):
+    for i, url in enumerate(new_urls, 1):
         try:
             results = tavily.extract(url, format='markdown').get("results", {})
             for result in results:
@@ -127,6 +209,7 @@ def edit_sources(
         with open(full_path, 'r') as f:
             total = sum(1 for line in f if line.strip())
         
-        return f"✅ Appended {len(new_sources)} sources to {full_path}\n📊 Total: {total} sources"
+        skip_msg = f"\n⏭️  Skipped {skipped_count} duplicate URL(s)" if skipped_count > 0 else ""
+        return f"✅ Appended {len(new_sources)} sources to {full_path}\n📊 Total: {total} sources{skip_msg}"
     except Exception as e:
         return f"❌ Append failed: {e}"
