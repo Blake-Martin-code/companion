@@ -52,12 +52,26 @@ llm = ChatOpenAI(
     temperature=0.15
 )
 
-chat_instructions = open("./prompts/chat.md", "r").read()
+def create_filesystem_structure_prompts(filesystem: dict):
+    prompt = ""
+    for path, description in filesystem.items():
+        prompt += f"\t{path} -> {description}\n"
+    return prompt
+
+filesystem = {
+    "/sources": "Source .jsonl files are stored here. Any new source files should be added here.",
+    "/artifacts": "Artifacts and reports are stored here. Any new artifacts and reports should be added here.",
+    "/notes": "Notes are stored here. Any new notes should be added here. Notes are used to store information that will help guide the agent's research and report writing. They can be agent defined or user defined.",
+}
+
+filesystem_structure_prompt = create_filesystem_structure_prompts(filesystem)
+
+chat_instructions = open("./prompts/chat.md", "r").read().format(default_directory_structure=filesystem_structure_prompt)
 
 # System prompt to steer the agent to be an expert researcher
-research_instructions = open("./prompts/research.md", "r").read()
+research_instructions = open("./prompts/research.md", "r").read().format(default_directory_structure=filesystem_structure_prompt)
 
-report_instructions = open("./prompts/report.md", "r").read()
+report_instructions = open("./prompts/report.md", "r").read().format(default_directory_structure=filesystem_structure_prompt)
 
 research_subagent = {
     "name": "research-agent",
@@ -88,7 +102,9 @@ backend = FilesystemBackend(root_dir=os.path.join(os.getenv("ROOT_DIR"), "conten
 
 subagents = [research_subagent, report_subagent]
 checkpointer = MemorySaver()
-from langgraph.store.memory import InMemoryStore
+
+# Create a backend factory that includes the filesystem dictionary
+backend_factory = lambda runtime: make_user_filesystem_backend(runtime, filesystem=filesystem)
 
 agent = create_deep_agent(
     model=llm,
@@ -97,7 +113,7 @@ agent = create_deep_agent(
     subagents=subagents,
     store=InMemoryStore(),
     # backend=backend,
-    backend=make_user_filesystem_backend,
+    backend=backend_factory,
     checkpointer=checkpointer,
     context_schema=ChatAgentContext,
 )

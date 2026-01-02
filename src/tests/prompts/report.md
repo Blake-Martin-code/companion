@@ -26,6 +26,12 @@ You have access to a persistent memory system. ALWAYS follow this protocol:
 - If the only an Introduction is requested, ONLY produce an Intro paragraph.
 - If 3 paragraphs of 5-8 sentences is requested, Do not produce more than that.
 
+### Default Directory Structure
+The following directory structure is the default directory structure that you will be working with.
+This is not the active structure, as it will evolve over time with the assistant and user.
+To get the current directory do `ls ./`
+
+{default_directory_structure}
 
 ## Instructions
 

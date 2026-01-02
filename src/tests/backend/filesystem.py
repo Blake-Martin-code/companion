@@ -7,10 +7,11 @@ from deepagents.backends.utils import FileInfo, GrepMatch
 class CustomFilesystemBackend(BackendProtocol):
     """Custom backend that stores files in user/session-specific directories."""
     
-    def __init__(self, runtime, virtual_mode: bool = True, max_file_size_mb: int = 10):
+    def __init__(self, runtime, virtual_mode: bool = True, max_file_size_mb: int = 10, filesystem: dict = None):
         self.runtime = runtime
         self.virtual_mode = virtual_mode
         self.max_file_size_mb = max_file_size_mb
+        self.filesystem = filesystem or {}
         
         self._get_context_values()
         os.makedirs(self.base_root, exist_ok=True)
@@ -18,6 +19,9 @@ class CustomFilesystemBackend(BackendProtocol):
         # User-specific root directory
         self.root_path = Path(self.base_root) / self.user_id / self.session_id
         self.root_path.mkdir(parents=True, exist_ok=True)
+        
+        # Create filesystem directories from the provided dictionary
+        self._initialize_filesystem_directories()
     
     def _get_context_values(self):
         """Safely extract values from deepagents Runtime.context."""
@@ -35,6 +39,20 @@ class CustomFilesystemBackend(BackendProtocol):
             self.user_id = "default_user"
             self.session_id = "default_session"
             self.base_root = "/tmp/filesystem"
+    
+    def _initialize_filesystem_directories(self):
+        """Create directories from the filesystem dictionary keys."""
+        for dir_path in self.filesystem.keys():
+            # Clean and normalize the path
+            clean_path = dir_path.strip().lstrip('/')
+            if not clean_path:
+                continue
+            
+            # Create full physical path
+            physical_path = self.root_path / clean_path
+            
+            # Create directory if it doesn't exist (exist_ok=True prevents overriding)
+            physical_path.mkdir(parents=True, exist_ok=True)
     
     def _key(self, path: str) -> str:
         """Safely convert any path-like → absolute physical path."""
@@ -173,7 +191,7 @@ class CustomFilesystemBackend(BackendProtocol):
         except Exception as e:
             return EditResult(path=file_path, occurrences=0, error=f"Edit failed: {str(e)}")
 
-# Factory unchanged
-def make_user_filesystem_backend(runtime):
-    """Factory - receives Runtime from deepagents."""
-    return CustomFilesystemBackend(runtime)
+# Factory updated to accept filesystem dictionary
+def make_user_filesystem_backend(runtime, filesystem: dict = None):
+    """Factory - receives Runtime from deepagents and optional filesystem dictionary."""
+    return CustomFilesystemBackend(runtime, filesystem=filesystem)

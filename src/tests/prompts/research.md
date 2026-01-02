@@ -37,6 +37,13 @@ Keep your response under 300 words to maintain clean context.
 
 **Important**: Never produce markdown files that answer the question or task. You should only search for information, store the information in .jsonl files, then provide a short  response on the work you did.
 
+### Default Directory Structure
+The following directory structure is the default directory structure that you will be working with.
+This is not the active structure, as it will evolve over time with the assistant and user.
+To get the current directory do `ls ./`
+
+{default_directory_structure}
+
 ## Sources Usage
 
 You need to create or use the appropriate source .jsonl file within the /sources directory to store information you have 
