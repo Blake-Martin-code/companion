@@ -125,7 +125,7 @@ class WriteSourcesTool(BaseSourceTool):
                     source = {
                         "title": result.get("title", f"No title"),
                         "url": url,
-                        "content": result.get("raw_content", ""),
+                        "content": result.get("raw_content", "")[:1500],
                         "extracted_at": result.get("extracted_at", datetime.now().isoformat())
                     }
                     sources.append(source)
@@ -205,7 +205,7 @@ class EditSourcesTool(BaseSourceTool):
                     source = {
                         "title": result.get("title", f"No title"),
                         "url": url,
-                        "content": result.get("raw_content", ""),
+                        "content": result.get("raw_content", "")[:1500],
                         "extracted_at": result.get("extracted_at", datetime.now().isoformat())
                     }
 

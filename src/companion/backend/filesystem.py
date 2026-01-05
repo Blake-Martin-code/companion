@@ -117,8 +117,8 @@ class CustomFilesystemBackend(BackendProtocol):
         
         try:
             with open(physical_path, 'r', encoding='utf-8') as f:
-                content = f.read()
-                return content[offset:offset + limit]
+                lines = f.readlines()
+                return "".join(lines[offset:offset + limit])
         except FileNotFoundError:
             return f"❌ File not found: {file_path}"
         except Exception as e:

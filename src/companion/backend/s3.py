@@ -190,7 +190,8 @@ class S3Backend(BackendProtocol):
             response.close()
             response.release_conn()
             
-            return content[offset:offset + limit]
+            lines = content.splitlines(keepends=True)
+            return "".join(lines[offset:offset + limit])
         except S3Error as e:
             if e.code == 'NoSuchKey':
                 return f"❌ File not found: {file_path}"

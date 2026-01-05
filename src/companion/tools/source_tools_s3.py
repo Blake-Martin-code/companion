@@ -179,7 +179,7 @@ class WriteSourcesToolS3(BaseSourceToolS3):
                     source = {
                         "title": result.get("title", f"No title"),
                         "url": url,
-                        "content": result.get("raw_content", ""),
+                        "content": result.get("raw_content", "")[:1500],
                         "extracted_at": result.get("extracted_at", datetime.now().isoformat())
                     }
                     sources.append(source)
@@ -275,7 +275,7 @@ class EditSourcesToolS3(BaseSourceToolS3):
                     source = {
                         "title": result.get("title", f"No title"),
                         "url": url,
-                        "content": result.get("raw_content", ""),
+                        "content": result.get("raw_content", "")[:1500],
                         "extracted_at": result.get("extracted_at", datetime.now().isoformat())
                     }
                     new_sources.append(source)
