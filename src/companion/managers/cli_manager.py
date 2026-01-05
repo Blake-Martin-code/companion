@@ -17,6 +17,7 @@ from dotenv import load_dotenv
 from typing import Literal
 import subprocess
 import warnings
+import shutil
 import time
 import uuid
 import os
@@ -219,6 +220,8 @@ class CompanionCLI:
                 self.cat_file(command)
             case "restart":
                 self.restart_agent()
+            case "delete":
+                self.delete_session()
             case _:
                 printer.print_other(f"Unknown command: {command[0]}", color = "red")
     
@@ -226,6 +229,12 @@ class CompanionCLI:
         printer.print_other(f"Restarting agent...", color = "yellow")
         time.sleep(2)
         self.config["configurable"]["thread_id"] = str(uuid.uuid4())
+        printer.clear_and_reset()
+
+    def delete_session(self):
+        printer.print_other(f"Deleting session...", color = "yellow")
+        time.sleep(2)
+        shutil.rmtree(os.path.join(self.root_dir, self.user_id, self.session_id))
         printer.clear_and_reset()
 
     def run(self):
