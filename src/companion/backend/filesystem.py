@@ -3,6 +3,11 @@ from deepagents.backends.utils import FileInfo, GrepMatch
 from pathlib import Path
 from typing import List
 import os
+import logging
+import re
+import fnmatch
+
+logger = logging.getLogger(__name__)
 
 class CustomFilesystemBackend(BackendProtocol):
     """Custom backend that stores files in user/session-specific directories."""
@@ -15,14 +20,19 @@ class CustomFilesystemBackend(BackendProtocol):
         self.write_deny_prefixes = write_deny_prefixes or {}
         
         self._get_context_values()
-        os.makedirs(self.base_root, exist_ok=True)
-        
-        # User-specific root directory
-        self.root_path = Path(self.base_root) / self.user_id / self.session_id
-        self.root_path.mkdir(parents=True, exist_ok=True)
-        
-        # Create filesystem directories from the provided dictionary
-        self._initialize_filesystem_directories()
+        try:
+            os.makedirs(self.base_root, exist_ok=True)
+            
+            # User-specific root directory
+            self.root_path = Path(self.base_root) / self.user_id / self.session_id
+            self.root_path.mkdir(parents=True, exist_ok=True)
+            self.root_path = self.root_path.resolve()
+            
+            # Create filesystem directories from the provided dictionary
+            self._initialize_filesystem_directories()
+        except Exception as e:
+            logger.error(f"Failed to initialize filesystem backend: {e}", exc_info=True)
+            raise
     
     def _get_context_values(self):
         """Safely extract values from deepagents Runtime.context."""
@@ -36,7 +46,7 @@ class CustomFilesystemBackend(BackendProtocol):
             self.session_id = context.get("session_id")
             self.base_root = os.getenv("ROOT_DIR", "/tmp/filesystem")
         except Exception as e:
-            print(f"⚠️  Error getting context values: {e}")
+            logger.error(f"Error getting context values: {e}", exc_info=True)
             self.user_id = "default_user"
             self.session_id = "default_session"
             self.base_root = "/tmp/filesystem"
@@ -44,17 +54,40 @@ class CustomFilesystemBackend(BackendProtocol):
     def _initialize_filesystem_directories(self):
         """Create directories from the filesystem dictionary keys."""
         for dir_path in self.filesystem.keys():
-            # Clean and normalize the path
-            clean_path = dir_path.strip().lstrip('/')
-            if not clean_path:
-                continue
+            try:
+                # Clean and normalize the path
+                clean_path = dir_path.strip().lstrip('/')
+                if not clean_path:
+                    continue
+                
+                # Create full physical path (utilizing _key for safety would be better but _key assumes file)
+                # We'll just append and mkdir, trusting the config for now but resolve is safer
+                physical_path = (self.root_path / clean_path).resolve()
+                if not physical_path.is_relative_to(self.root_path):
+                    logger.warning(f"Skipping initialization of unsafe path: {dir_path}")
+                    continue
+                
+                # Create directory if it doesn't exist (exist_ok=True prevents overriding)
+                physical_path.mkdir(parents=True, exist_ok=True)
+            except Exception as e:
+                logger.error(f"Error initializing directory {dir_path}: {e}", exc_info=True)
+
+    def _validate_path(self, path: str) -> None:
+        """Validate that path contains only allowed characters and no traversal attempts."""
+        if not path:
+            return
             
-            # Create full physical path
-            physical_path = self.root_path / clean_path
-            
-            # Create directory if it doesn't exist (exist_ok=True prevents overriding)
-            physical_path.mkdir(parents=True, exist_ok=True)
-    
+        # Check for invalid characters.
+        # Allowing alphanumeric, underscore, hyphen, dot, slash.
+        # Disallowing spaces and other special chars based on "strict validation" requirement.
+        if not re.match(r'^[\w\-\./]+$', path):
+             raise ValueError(f"Invalid characters in path: '{path}'. Only alphanumeric, -, _, ., / are allowed.")
+        
+        # Explicit check for '..' components just in case
+        parts = path.split('/')
+        if '..' in parts:
+             raise ValueError("Path traversal detected: '..' not allowed in path components")
+
     def _key(self, path: str) -> str:
         """Safely convert any path-like → absolute physical path."""
         # Normalize input to string
@@ -65,11 +98,22 @@ class CustomFilesystemBackend(BackendProtocol):
         
         # Clean path: strip leading/trailing slashes, normalize
         clean_path = path_str.strip().lstrip('/')
+        
         if not clean_path or clean_path in ['.', '/']:
             return str(self.root_path)
+            
+        # Validate strict characters
+        self._validate_path(clean_path)
         
-        # Directly join with root_path - no need for relative_to
-        return str(self.root_path / clean_path)
+        # Resolve and check against root
+        try:
+            full_path = (self.root_path / clean_path).resolve()
+            if not full_path.is_relative_to(self.root_path):
+                raise ValueError(f"Path traversal denied: '{clean_path}' resolves outside sandbox")
+            return str(full_path)
+        except RuntimeError as e:
+             # resolve() might loop or fail
+             raise ValueError(f"Path resolution failed: {e}")
     
     def _check_write_denied(self, file_path: str) -> str | None:
         """Check if file_path matches any denied prefixes. Returns error message if denied, None if allowed."""
@@ -84,9 +128,9 @@ class CustomFilesystemBackend(BackendProtocol):
             # This handles cases like "prefix", "/prefix", "prefix/", "/prefix/"
             if normalized_path.startswith(normalized_prefix + '/') or normalized_path == normalized_prefix:
                 # Return custom error message or default
-                if error_msg is None:
-                    return f"❌ Write denied: Files cannot be written to '{prefix}' directory"
-                return error_msg
+                msg = error_msg if error_msg is not None else f"❌ Write denied: Files cannot be written to '{prefix}' directory"
+                logger.warning(f"Write denied for {file_path}: {msg}")
+                return msg
         
         return None
     
@@ -94,10 +138,17 @@ class CustomFilesystemBackend(BackendProtocol):
     
     def ls_info(self, path: str = "/") -> List[FileInfo]:
         """List files under path; build FileInfo entries (path, size, modified_at)."""
-        physical_path = Path(self._key(path))
+        try:
+            physical_path = Path(self._key(path))
+        except ValueError as e:
+            logger.warning(f"Invalid path in ls_info: {path} - {e}")
+            return []
         
         try:
             entries = []
+            if not physical_path.exists():
+                return []
+                
             for child in physical_path.iterdir():
                 if child.is_file():  # Only files
                     stat = child.stat()
@@ -108,30 +159,48 @@ class CustomFilesystemBackend(BackendProtocol):
                     ))
             return entries
         except Exception as e:
+            logger.error(f"ls_info error for {path}: {e}", exc_info=True)
             # Return empty list on error - deepagents expects List[FileInfo]
             return []
     
     def read(self, file_path: str, offset: int = 0, limit: int = 2000) -> str:
         """Fetch file content; return numbered content or error string."""
-        physical_path = Path(self._key(file_path))
+        try:
+            physical_path = Path(self._key(file_path))
+        except ValueError as e:
+            logger.warning(f"Invalid path in read: {file_path} - {e}")
+            return f"❌ Invalid path: {str(e)}"
         
         try:
             with open(physical_path, 'r', encoding='utf-8') as f:
                 lines = f.readlines()
                 return "".join(lines[offset:offset + limit])
         except FileNotFoundError:
+            logger.info(f"File not found: {file_path}")
             return f"❌ File not found: {file_path}"
         except Exception as e:
+            logger.error(f"Read error for {file_path}: {e}", exc_info=True)
             return f"❌ Read error: {str(e)}"
     
     def grep_raw(self, pattern: str, path: str | None = None, glob: str | None = None) -> List[dict] | str:
         """Search files for pattern (filter server-side if possible)."""
         
         try:
-            matches: List[dict] = []
-            search_root = Path(self.root_path) if path is None else Path(self._key(path))
+            if path:
+                search_root = Path(self._key(path))
+            else:
+                search_root = self.root_path
+        except ValueError as e:
+            logger.warning(f"Invalid path in grep_raw: {path} - {e}")
+            return f"❌ Invalid path: {str(e)}"
             
-            import fnmatch
+        try:
+            matches: List[dict] = []
+            
+            # Ensure search_root is safe (redundant check if _key worked but good for safety)
+            if not search_root.is_relative_to(self.root_path):
+                 return "❌ Security Error: Search path outside sandbox"
+
             for file_path in search_root.rglob('*') if glob is None else search_root.rglob(glob or '**/*'):
                 if file_path.is_file():
                     try:
@@ -144,19 +213,25 @@ class CustomFilesystemBackend(BackendProtocol):
                                         "line_number": i,  # Include both for compatibility
                                         "text": line.strip()
                                     })
-                    except:
+                    except Exception as e:
+                        # Log but continue searching other files
+                        logger.debug(f"grep_raw failed reading {file_path}: {e}")
                         continue
             return matches[:100]  # Limit results
         except Exception as e:
+            logger.error(f"grep_raw error: {e}", exc_info=True)
             return f"❌ grep_raw error: {str(e)}"
     
     def glob_info(self, pattern: str, path: str = "/") -> List[FileInfo]:
         """Apply glob relative to path across files."""
-        physical_path = Path(self._key(path))
+        try:
+            physical_path = Path(self._key(path))
+        except ValueError as e:
+            logger.warning(f"Invalid path in glob_info: {path} - {e}")
+            return []
         
         try:
             entries = []
-            import fnmatch
             for child in physical_path.rglob(pattern):
                 if child.is_file():
                     stat = child.stat()
@@ -167,7 +242,7 @@ class CustomFilesystemBackend(BackendProtocol):
                     ))
             return entries
         except Exception as e:
-            # Return empty list on error - deepagents expects List[FileInfo]
+            logger.error(f"glob_info error: {e}", exc_info=True)
             return []
     
     def write(self, file_path: str, content: str) -> WriteResult:
@@ -177,11 +252,16 @@ class CustomFilesystemBackend(BackendProtocol):
         if deny_error:
             return WriteResult(path=file_path, error=deny_error)
         
-        physical_path = Path(self._key(file_path))
+        try:
+            physical_path = Path(self._key(file_path))
+        except ValueError as e:
+            logger.warning(f"Invalid path in write: {file_path} - {e}")
+            return WriteResult(path=file_path, error=f"Invalid path: {str(e)}")
         
         # Size check
         size_bytes = len(content.encode('utf-8'))
         if size_bytes > self.max_file_size_mb * 1024 * 1024:
+            logger.warning(f"Write failed: File {file_path} exceeds {self.max_file_size_mb}MB limit")
             return WriteResult(path=file_path, error=f"File exceeds {self.max_file_size_mb}MB limit")
         
         try:
@@ -189,8 +269,10 @@ class CustomFilesystemBackend(BackendProtocol):
             with open(physical_path, 'w', encoding='utf-8') as f:
                 f.write(content)
             
+            logger.info(f"Successfully wrote file: {file_path}")
             return WriteResult(path=file_path)
         except Exception as e:
+            logger.error(f"Write failed for {file_path}: {e}", exc_info=True)
             return WriteResult(path=file_path, error=f"Write failed: {str(e)}")
     
     def edit(self, file_path: str, old_string: str, new_string: str, replace_all: bool = False) -> EditResult:
@@ -200,11 +282,15 @@ class CustomFilesystemBackend(BackendProtocol):
         if deny_error:
             return EditResult(path=file_path, occurrences=0, error=deny_error)
         
-        physical_path = Path(self._key(file_path))
-        
         try:
+            # We don't need to resolve keys twice if we use read/write, but to handle errors separately:
+            # We'll rely on read() handling the read part validation
             content = self.read(file_path)
+            if content.startswith("❌"):
+                return EditResult(path=file_path, occurrences=0, error=content)
+            
             if old_string not in content:
+                logger.info(f"Edit failed: old_string not found in {file_path}")
                 return EditResult(path=file_path, occurrences=0)
             
             occurrences = content.count(old_string)
@@ -217,8 +303,10 @@ class CustomFilesystemBackend(BackendProtocol):
             if hasattr(write_result, 'error') and write_result.error:
                 return EditResult(path=file_path, occurrences=0, error=write_result.error)
             
+            logger.info(f"Successfully edited {file_path} ({occurrences} occurrences)")
             return EditResult(path=file_path, occurrences=occurrences)
         except Exception as e:
+            logger.error(f"Edit failed for {file_path}: {e}", exc_info=True)
             return EditResult(path=file_path, occurrences=0, error=f"Edit failed: {str(e)}")
 
 # Factory updated to accept filesystem dictionary and write_deny_prefixes

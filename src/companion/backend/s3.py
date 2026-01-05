@@ -8,6 +8,10 @@ from minio import Minio
 from io import BytesIO
 import fnmatch
 import os
+import logging
+import re
+
+logger = logging.getLogger(__name__)
 
 class S3Backend(BackendProtocol):
     """S3-based backend that stores files in MinIO object storage."""
@@ -20,11 +24,15 @@ class S3Backend(BackendProtocol):
         self.write_deny_prefixes = write_deny_prefixes or {}
         
         self._get_context_values()
-        self._initialize_minio_client()
-        self._ensure_bucket_exists()
-        
-        # Create filesystem directories from the provided dictionary
-        self._initialize_filesystem_directories()
+        try:
+            self._initialize_minio_client()
+            self._ensure_bucket_exists()
+            
+            # Create filesystem directories from the provided dictionary
+            self._initialize_filesystem_directories()
+        except Exception as e:
+            logger.error(f"Failed to initialize S3 backend: {e}", exc_info=True)
+            raise
         
     def _get_context_values(self):
         """Safely extract values from deepagents Runtime.context."""
@@ -45,7 +53,7 @@ class S3Backend(BackendProtocol):
                 raise ValueError("MINIO_URL environment variable is required")
                 
         except Exception as e:
-            print(f"⚠️  Error getting context values: {e}")
+            logger.error(f"Error getting context values: {e}", exc_info=True)
             self.user_id = "default_user"
             self.session_id = "default_session"
             self.bucket_name = os.getenv("BUCKET", "default-bucket")
@@ -72,7 +80,7 @@ class S3Backend(BackendProtocol):
                 secure=secure
             )
             
-            # print(f"✅ MinIO client initialized: {endpoint} (secure={secure})")
+            # logger.info(f"MinIO client initialized: {endpoint} (secure={secure})")
             
         except Exception as e:
             raise RuntimeError(f"Failed to initialize MinIO client: {e}")
@@ -83,33 +91,45 @@ class S3Backend(BackendProtocol):
             if not self.client.bucket_exists(self.bucket_name):
                 self.client.make_bucket(self.bucket_name)
         except S3Error as e:
-            print(f"⚠️  Bucket check/creation error: {e}")
+            logger.warning(f"Bucket check/creation error: {e}")
     
     def _initialize_filesystem_directories(self):
         """Create directory placeholders in S3 from the filesystem dictionary keys."""
         for dir_path in self.filesystem.keys():
-            # Clean and normalize the path
-            clean_path = dir_path.strip().lstrip('/')
-            if not clean_path:
-                continue
-            
-            # Create S3 key for directory (directories end with /)
-            s3_key = self._key(clean_path)
-            if not s3_key.endswith('/'):
-                s3_key += '/'
-            
             try:
+                # Clean and normalize the path
+                clean_path = dir_path.strip().lstrip('/')
+                if not clean_path:
+                    continue
+                
+                # Create S3 key for directory (directories end with /)
+                s3_key = self._key(clean_path)
+                if not s3_key.endswith('/'):
+                    s3_key += '/'
+                
                 # Create a zero-byte placeholder object to represent the directory
-                # This ensures the directory "exists" in S3
                 self.client.put_object(
                     self.bucket_name,
                     s3_key,
                     BytesIO(b''),
                     length=0
                 )
-            except S3Error as e:
-                print(f"⚠️  Failed to create directory placeholder {s3_key}: {e}")
-    
+            except Exception as e:
+                logger.error(f"Failed to create directory placeholder {s3_key}: {e}", exc_info=True)
+
+    def _validate_path(self, path: str) -> None:
+        """Validate path characters and check for traversal."""
+        if not path:
+             return
+        # Strict char check: alphanumeric, -, _, ., /
+        if not re.match(r'^[\w\-\./]+$', path):
+              raise ValueError(f"Invalid characters in path: '{path}'. Only alphanumeric, -, _, ., / are allowed.")
+        
+        # Traversal check
+        parts = path.split('/')
+        if '..' in parts:
+             raise ValueError("Path traversal detected: '..' not allowed")
+
     def _key(self, path: str) -> str:
         """Convert file path to S3 key with user_id/session_id prefix."""
         # Normalize input to string
@@ -120,8 +140,11 @@ class S3Backend(BackendProtocol):
         
         # Clean path: strip leading/trailing slashes, normalize
         clean_path = path_str.strip().lstrip('/')
+        
         if not clean_path or clean_path in ['.', '/']:
             return f"{self.user_id}/{self.session_id}/"
+            
+        self._validate_path(clean_path)
         
         # Build S3 key: user_id/session_id/file_path
         return f"{self.user_id}/{self.session_id}/{clean_path}"
@@ -146,9 +169,9 @@ class S3Backend(BackendProtocol):
             # This handles cases like "prefix", "/prefix", "prefix/", "/prefix/"
             if normalized_path.startswith(normalized_prefix + '/') or normalized_path == normalized_prefix:
                 # Return custom error message or default
-                if error_msg is None:
-                    return f"❌ Write denied: Files cannot be written to '{prefix}' directory"
-                return error_msg
+                msg = error_msg if error_msg is not None else f"❌ Write denied: Files cannot be written to '{prefix}' directory"
+                logger.warning(f"Write denied for {file_path}: {msg}")
+                return msg
         
         return None
     
@@ -156,7 +179,12 @@ class S3Backend(BackendProtocol):
     
     def ls_info(self, path: str = "/") -> List[FileInfo]:
         """List files under path; build FileInfo entries (path, size, modified_at)."""
-        prefix = self._key(path)
+        try:
+            prefix = self._key(path)
+        except ValueError as e:
+            logger.warning(f"Invalid path in ls_info: {path} - {e}")
+            return []
+            
         if not prefix.endswith('/'):
             prefix += '/'
         
@@ -174,15 +202,19 @@ class S3Backend(BackendProtocol):
                     ))
             return entries
         except S3Error as e:
-            print(f"⚠️  ls_info error: {e}")
+            logger.error(f"ls_info error: {e}", exc_info=True)
             return []
         except Exception as e:
-            print(f"⚠️  ls_info error: {e}")
+            logger.error(f"ls_info error: {e}", exc_info=True)
             return []
     
     def read(self, file_path: str, offset: int = 0, limit: int = 2000) -> str:
         """Fetch file content; return numbered content or error string."""
-        key = self._key(file_path)
+        try:
+            key = self._key(file_path)
+        except ValueError as e:
+            logger.warning(f"Invalid path in read: {file_path} - {e}")
+            return f"❌ Invalid path: {str(e)}"
         
         try:
             response = self.client.get_object(self.bucket_name, key)
@@ -194,9 +226,12 @@ class S3Backend(BackendProtocol):
             return "".join(lines[offset:offset + limit])
         except S3Error as e:
             if e.code == 'NoSuchKey':
+                logger.info(f"File not found: {file_path}")
                 return f"❌ File not found: {file_path}"
+            logger.error(f"Read error: {e}", exc_info=True)
             return f"❌ Read error: {str(e)}"
         except Exception as e:
+            logger.error(f"Read error: {e}", exc_info=True)
             return f"❌ Read error: {str(e)}"
     
     def grep_raw(self, pattern: str, path: str | None = None, glob: str | None = None) -> List[dict] | str:
@@ -241,11 +276,17 @@ class S3Backend(BackendProtocol):
             
             return matches[:100]  # Limit results
         except Exception as e:
+            logger.error(f"grep_raw error: {e}", exc_info=True)
             return f"❌ grep_raw error: {str(e)}"
     
     def glob_info(self, pattern: str, path: str = "/") -> List[FileInfo]:
         """Apply glob relative to path across files."""
-        prefix = self._key(path)
+        try:
+            prefix = self._key(path)
+        except ValueError as e:
+            logger.warning(f"Invalid path in glob_info: {path} - {e}")
+            return []
+
         if not prefix.endswith('/'):
             prefix += '/'
         
@@ -269,7 +310,7 @@ class S3Backend(BackendProtocol):
             
             return entries
         except Exception as e:
-            print(f"⚠️  glob_info error: {e}")
+            logger.error(f"glob_info error: {e}", exc_info=True)
             return []
     
     def write(self, file_path: str, content: str) -> WriteResult:
@@ -279,12 +320,17 @@ class S3Backend(BackendProtocol):
         if deny_error:
             return WriteResult(path=file_path, error=deny_error)
         
-        key = self._key(file_path)
+        try:
+            key = self._key(file_path)
+        except ValueError as e:
+            logger.warning(f"Invalid path in write: {file_path} - {e}")
+            return WriteResult(path=file_path, error=f"Invalid path: {str(e)}")
         
         # Size check
         content_bytes = content.encode('utf-8')
         size_bytes = len(content_bytes)
         if size_bytes > self.max_file_size_mb * 1024 * 1024:
+            logger.warning(f"Write failed: File {file_path} exceeds {self.max_file_size_mb}MB limit")
             return WriteResult(path=file_path, error=f"File exceeds {self.max_file_size_mb}MB limit")
         
         try:
@@ -297,10 +343,13 @@ class S3Backend(BackendProtocol):
                 content_type='text/plain'
             )
             
+            logger.info(f"Successfully wrote file to S3: {file_path}")
             return WriteResult(path=file_path)
         except S3Error as e:
+            logger.error(f"S3 write error for {file_path}: {e}", exc_info=True)
             return WriteResult(path=file_path, error=f"Write failed: {str(e)}")
         except Exception as e:
+            logger.error(f"Write failed for {file_path}: {e}", exc_info=True)
             return WriteResult(path=file_path, error=f"Write failed: {str(e)}")
     
     def edit(self, file_path: str, old_string: str, new_string: str, replace_all: bool = False) -> EditResult:
@@ -310,10 +359,9 @@ class S3Backend(BackendProtocol):
         if deny_error:
             return EditResult(path=file_path, occurrences=0, error=deny_error)
         
-        key = self._key(file_path)
-        
         try:
             # Read existing content
+            # We use self.read() which already handles validation and errors
             content = self.read(file_path)
             
             # Check if read failed
@@ -321,6 +369,7 @@ class S3Backend(BackendProtocol):
                 return EditResult(path=file_path, occurrences=0, error=content)
             
             if old_string not in content:
+                logger.info(f"Edit failed: old_string not found in {file_path}")
                 return EditResult(path=file_path, occurrences=0)
             
             occurrences = content.count(old_string)
@@ -329,12 +378,15 @@ class S3Backend(BackendProtocol):
             else:
                 new_content = content.replace(old_string, new_string, 1)
             
+            # Use write directly, key validation happens inside
             write_result = self.write(file_path, new_content)
             if hasattr(write_result, 'error') and write_result.error:
                 return EditResult(path=file_path, occurrences=0, error=write_result.error)
             
+            logger.info(f"Successfully edited {file_path} ({occurrences} occurrences)")
             return EditResult(path=file_path, occurrences=occurrences)
         except Exception as e:
+            logger.error(f"Edit failed for {file_path}: {e}", exc_info=True)
             return EditResult(path=file_path, occurrences=0, error=f"Edit failed: {str(e)}")
 
 
@@ -342,4 +394,3 @@ class S3Backend(BackendProtocol):
 def make_s3_backend(runtime, filesystem: dict = None, write_deny_prefixes: dict = None):
     """Factory - receives Runtime from deepagents and optional filesystem dictionary and write_deny_prefixes."""
     return S3Backend(runtime, filesystem=filesystem, write_deny_prefixes=write_deny_prefixes)
-
