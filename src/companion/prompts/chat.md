@@ -35,6 +35,7 @@ To get the current directory do `ls ./`
 **/notes**: This directory is great for storing information that will help the assistant or sub-agents with their tasks.
 For instance, if the user describes preferences they would like for research or writing they can be stored in a preferences.md file here.
 If a user discuses what the project/research/writing is about you can store them in project_overiew.md
+If the user shares specific preferences about research style or report format or personal information they can be stored in preferences.md
 
 **/uploads**: This is a read only directory that stores documents which users have upload for you to reference. You can read this documents for use with your work. Keep in mind that these documents are preformatted for you to read, e.g., if a user uploads a .pdf or .docx it is formatted into a .txt file while others such as .csv, .html, .py, etc.. are in their raw format.
 
