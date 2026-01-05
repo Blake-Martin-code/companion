@@ -1,19 +1,18 @@
-from tools.source_tools import WriteSourcesTool, EditSourcesTool, SourceToolInput
 # from tools.source_tools_s3 import WriteSourcesToolS3, EditSourcesToolS3, SourceToolInput
+from companion.tools.source_tools import WriteSourcesTool, EditSourcesTool, SourceToolInput
 from deepagents.backends import CompositeBackend, StateBackend, StoreBackend
 from langchain_core.messages import AIMessage, ToolMessage, AIMessageChunk
-from langchain_core.tools import StructuredTool
-from backend.filesystem import make_user_filesystem_backend
-from backend.s3 import make_s3_backend
-from helpers.terminal_printer import TerminalDictPrinter
+from companion.backend.filesystem import make_user_filesystem_backend
+from companion.helpers.terminal_printer import TerminalDictPrinter
+from companion.states.state_objects import ChatAgentContext
+from langgraph.graph.state import CompiledStateGraph
 from langgraph.checkpoint.memory import MemorySaver
-from states.state_objects import ChatAgentContext
 from deepagents.backends import FilesystemBackend
 from langgraph.store.memory import InMemoryStore
+from companion.backend.s3 import make_s3_backend
+from langchain_core.tools import StructuredTool
 from deepagents import create_deep_agent
-from langgraph.graph.state import CompiledStateGraph
 from langchain_openai import ChatOpenAI
-from tavily import TavilyClient
 from dotenv import load_dotenv
 from typing import Literal
 import subprocess

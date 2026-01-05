@@ -1,13 +1,13 @@
-import os
-from pathlib import Path
-from typing import List
-from urllib.parse import urlparse
 from deepagents.backends.protocol import BackendProtocol, WriteResult, EditResult
 from deepagents.backends.utils import FileInfo, GrepMatch
-from minio import Minio
+from urllib.parse import urlparse
 from minio.error import S3Error
+from pathlib import Path
+from typing import List
+from minio import Minio
 from io import BytesIO
 import fnmatch
+import os
 
 class S3Backend(BackendProtocol):
     """S3-based backend that stores files in MinIO object storage."""
