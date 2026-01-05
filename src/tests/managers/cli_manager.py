@@ -71,7 +71,8 @@ class CompanionCLI:
             printer.print_dicts(tool_call.get('args').get('todos'), color = "magenta")
         
         elif tool_call.get('name') == "glob":
-            printer.print_other(f"\tGlobbed Files: {tool_call}", color = "yellow")
+            pattern = tool_call.get('args').get('pattern')
+            printer.print_other(f"\tGlobbed Files: {pattern}", color = "yellow")
         
         elif tool_call.get('name') == "grep":
             pattern = tool_call.get('args').get('pattern')
