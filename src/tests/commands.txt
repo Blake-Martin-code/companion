@@ -1,0 +1,3 @@
+python cli.py 
+
+streamlit run src/tests/display/app.py -- src/tests/storage/blake.martin/session_1234/sources
