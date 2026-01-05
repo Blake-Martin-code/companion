@@ -17,6 +17,8 @@ from dotenv import load_dotenv
 from typing import Literal
 import subprocess
 import warnings
+import time
+import uuid
 import os
 
 warnings.filterwarnings("ignore", message=".*Pydantic serializer warnings.*")
@@ -215,9 +217,17 @@ class CompanionCLI:
                 self.list_directory()
             case "cat":
                 self.cat_file(command)
+            case "restart":
+                self.restart_agent()
             case _:
                 printer.print_other(f"Unknown command: {command[0]}", color = "red")
     
+    def restart_agent(self):
+        printer.print_other(f"Restarting agent...", color = "yellow")
+        time.sleep(2)
+        self.config["configurable"]["thread_id"] = str(uuid.uuid4())
+        printer.clear_and_reset()
+
     def run(self):
         while True:
             user_input = input("User: ")

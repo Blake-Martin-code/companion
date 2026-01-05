@@ -41,6 +41,21 @@ class TerminalDictPrinter:
         self.stream_buffer = ""
         self.stream_color = None
 
+    def clear_and_reset(self):
+        """Clear the terminal screen and reset all state to defaults"""
+        # Clear screen and move cursor to top-left
+        sys.stdout.write("\033[2J\033[H")
+        sys.stdout.flush()
+        
+        # Reset state to __init__ defaults
+        self.dict_section_lines = 0
+        self.other_stuff = []
+        self.tracking_started = False
+        self.first_dict_printed = False
+        self.streaming = False
+        self.stream_buffer = ""
+        self.stream_color = None
+
     def print_dicts(self, dicts, color=None):
         """Print or update the dictionary section
         
