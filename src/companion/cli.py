@@ -17,6 +17,7 @@ from tavily import TavilyClient
 from dotenv import load_dotenv
 from typing import Literal
 import subprocess
+import argparse
 import warnings
 import os
 
@@ -77,12 +78,16 @@ write_deny_prefixes = {
 
 filesystem_structure_prompt = create_filesystem_structure_prompts(filesystem)
 
-chat_instructions = open("./prompts/chat.md", "r").read().format(default_directory_structure=filesystem_structure_prompt)
+# Get the directory where the script is located
+script_dir = os.path.dirname(os.path.abspath(__file__))
+prompts_dir = os.path.join(script_dir, "prompts")
+
+chat_instructions = open(os.path.join(prompts_dir, "chat.md"), "r").read().format(default_directory_structure=filesystem_structure_prompt)
 
 # System prompt to steer the agent to be an expert researcher
-research_instructions = open("./prompts/research.md", "r").read().format(default_directory_structure=filesystem_structure_prompt)
+research_instructions = open(os.path.join(prompts_dir, "research.md"), "r").read().format(default_directory_structure=filesystem_structure_prompt)
 
-report_instructions = open("./prompts/report.md", "r").read().format(default_directory_structure=filesystem_structure_prompt)
+report_instructions = open(os.path.join(prompts_dir, "report.md"), "r").read().format(default_directory_structure=filesystem_structure_prompt)
 
 # Instantiate source tool services
 write_sources_service = WriteSourcesTool()
@@ -146,16 +151,26 @@ config = {
     }
 }
 
-user_id = "blake.martin"
-session_id = "session_1234"
-context = ChatAgentContext(user_id=user_id, session_id=session_id)
+def main():
+    # Parse command line arguments
+    parser = argparse.ArgumentParser(description="Companion CLI")
+    parser.add_argument("--user", type=str, default="default.user", help="User ID")
+    parser.add_argument("--session", type=str, default="session_default", help="Session ID")
+    args = parser.parse_args()
 
-stream_mode = [
-    "updates", 
-    "messages", 
-]
+    user_id = args.user
+    session_id = args.session
+    context = ChatAgentContext(user_id=user_id, session_id=session_id)
 
-root_dir = os.getenv("ROOT_DIR")
+    stream_mode = [
+        "updates", 
+        "messages", 
+    ]
 
-cli = CompanionCLI(agent, stream_mode, config, context, root_dir)
-cli.run()
+    root_dir = os.getenv("ROOT_DIR")
+
+    cli = CompanionCLI(agent, stream_mode, config, context, root_dir)
+    cli.run()
+
+if __name__ == "__main__":
+    main()
