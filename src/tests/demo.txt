@@ -1,0 +1,10 @@
+1. I am going to be starting research on frogs to write a report on the top frogs to keep pets. Can you start by doing preliminary research on frogs?
+2. This is a lot of species, do research on the top 10 of these species to keep as pets
+3. This is great. Lets create a quick report that discusses briefly the different type of frog categories and several frogs in each one. Then add some sections on top 10 frogs for keeping as pets, then add a single paragraph which is your suggestion for the top frog to keep as a pet
+
+
+
+1. 
+I need to do research on the top 3 frogs to keep as pets. Spin up a research-agent to determine the top 3 frogs to keep as pets. Then for each of those frogs spin up an individual research-agent to determine their habitat, unique characteristics, and diet. Do not create a report, just focus on the research.
+
+2. Excellent. Now create me a detailed report that covers each of these frogs and how to care for them.

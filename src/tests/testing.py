@@ -1,5 +1,5 @@
-# from tools.source_tools import WriteSourcesTool, EditSourcesTool, SourceToolInput
-from tools.source_tools_s3 import WriteSourcesToolS3, EditSourcesToolS3, SourceToolInput
+from tools.source_tools import WriteSourcesTool, EditSourcesTool, SourceToolInput
+# from tools.source_tools_s3 import WriteSourcesToolS3, EditSourcesToolS3, SourceToolInput
 from deepagents.backends import CompositeBackend, StateBackend, StoreBackend
 from langchain_core.messages import AIMessage, ToolMessage, AIMessageChunk
 from langchain_core.tools import StructuredTool
@@ -65,6 +65,12 @@ filesystem = {
     "/sources": "Source .jsonl files are stored here. Any new source files should be added here.",
     "/artifacts": "Artifacts and reports are stored here. Any new artifacts and reports should be added here.",
     "/notes": "Notes are stored here. Any new notes should be added here. Notes are used to store information that will help guide the agent's research and report writing. They can be agent defined or user defined.",
+    "/uploads": "User uploads are stored here. You can read files here that users upload for you to reference. This is a read only directory.",
+}
+
+write_deny_prefixes = {
+    "sources": "This directory is used to store source .jsonl files. Only the write_sources and edit_sources tools can write to this directory.",
+    "uploads": "This directory is used to store user uploads. This is a read only directory.",
 }
 
 filesystem_structure_prompt = create_filesystem_structure_prompts(filesystem)
@@ -77,11 +83,11 @@ research_instructions = open("./prompts/research.md", "r").read().format(default
 report_instructions = open("./prompts/report.md", "r").read().format(default_directory_structure=filesystem_structure_prompt)
 
 # Instantiate source tool services
-# write_sources_service = WriteSourcesTool()
-# edit_sources_service = EditSourcesTool()
+write_sources_service = WriteSourcesTool()
+edit_sources_service = EditSourcesTool()
 
-write_sources_service = WriteSourcesToolS3()
-edit_sources_service = EditSourcesToolS3()
+# write_sources_service = WriteSourcesTool()
+# edit_sources_service = EditSourcesToolS3()
 
 # Create StructuredTool instances from the service methods
 write_sources = StructuredTool.from_function(
@@ -114,23 +120,12 @@ report_subagent = {
 }
 
 
-
-
-backend = FilesystemBackend(root_dir=os.path.join(os.getenv("ROOT_DIR"), "content"), virtual_mode=True)
-# composite_backend = lambda rt: CompositeBackend(
-#     default=StateBackend(rt),
-#     routes={
-#         "/notes/": StoreBackend(rt),
-#         "//": StoreBackend(rt),
-#     }
-# )
-
 subagents = [research_subagent, report_subagent]
 checkpointer = MemorySaver()
 
 # Create a backend factory that includes the filesystem dictionary
-# backend_factory = lambda runtime: make_user_filesystem_backend(runtime, filesystem=filesystem)
-backend_factory = lambda runtime: make_s3_backend(runtime, filesystem=filesystem)
+backend_factory = lambda runtime: make_user_filesystem_backend(runtime, filesystem=filesystem, write_deny_prefixes=write_deny_prefixes)
+# backend_factory = lambda runtime: make_s3_backend(runtime, filesystem=filesystem, write_deny_prefixes=write_deny_prefixes)
 
 agent = create_deep_agent(
     model=llm,
@@ -138,7 +133,6 @@ agent = create_deep_agent(
     system_prompt=chat_instructions,
     subagents=subagents,
     store=InMemoryStore(),
-    # backend=backend,
     backend=backend_factory,
     checkpointer=checkpointer,
     context_schema=ChatAgentContext,

@@ -12,11 +12,12 @@ import fnmatch
 class S3Backend(BackendProtocol):
     """S3-based backend that stores files in MinIO object storage."""
     
-    def __init__(self, runtime, virtual_mode: bool = True, max_file_size_mb: int = 10, filesystem: dict = None):
+    def __init__(self, runtime, virtual_mode: bool = True, max_file_size_mb: int = 10, filesystem: dict = None, write_deny_prefixes: dict = None):
         self.runtime = runtime
         self.virtual_mode = virtual_mode
         self.max_file_size_mb = max_file_size_mb
         self.filesystem = filesystem or {}
+        self.write_deny_prefixes = write_deny_prefixes or {}
         
         self._get_context_values()
         self._initialize_minio_client()
@@ -131,6 +132,25 @@ class S3Backend(BackendProtocol):
         if key.startswith(prefix):
             return key[len(prefix):]
         return key
+    
+    def _check_write_denied(self, file_path: str) -> str | None:
+        """Check if file_path matches any denied prefixes. Returns error message if denied, None if allowed."""
+        # Normalize the file path by removing leading/trailing slashes
+        normalized_path = file_path.strip().strip('/')
+        
+        for prefix, error_msg in self.write_deny_prefixes.items():
+            # Normalize the prefix by removing leading/trailing slashes
+            normalized_prefix = prefix.strip().strip('/')
+            
+            # Check if the normalized path starts with the normalized prefix
+            # This handles cases like "prefix", "/prefix", "prefix/", "/prefix/"
+            if normalized_path.startswith(normalized_prefix + '/') or normalized_path == normalized_prefix:
+                # Return custom error message or default
+                if error_msg is None:
+                    return f"❌ Write denied: Files cannot be written to '{prefix}' directory"
+                return error_msg
+        
+        return None
     
     # ========== REQUIRED BackendProtocol METHODS ==========
     
@@ -253,6 +273,11 @@ class S3Backend(BackendProtocol):
     
     def write(self, file_path: str, content: str) -> WriteResult:
         """Create new file (create-only semantics)."""
+        # Check if write is denied for this path
+        deny_error = self._check_write_denied(file_path)
+        if deny_error:
+            return WriteResult(path=file_path, error=deny_error)
+        
         key = self._key(file_path)
         
         # Size check
@@ -279,6 +304,11 @@ class S3Backend(BackendProtocol):
     
     def edit(self, file_path: str, old_string: str, new_string: str, replace_all: bool = False) -> EditResult:
         """Read → replace (first or all) → write → return occurrences."""
+        # Check if write is denied for this path
+        deny_error = self._check_write_denied(file_path)
+        if deny_error:
+            return EditResult(path=file_path, occurrences=0, error=deny_error)
+        
         key = self._key(file_path)
         
         try:
@@ -307,8 +337,8 @@ class S3Backend(BackendProtocol):
             return EditResult(path=file_path, occurrences=0, error=f"Edit failed: {str(e)}")
 
 
-# Factory updated to accept filesystem dictionary
-def make_s3_backend(runtime, filesystem: dict = None):
-    """Factory - receives Runtime from deepagents and optional filesystem dictionary."""
-    return S3Backend(runtime, filesystem=filesystem)
+# Factory updated to accept filesystem dictionary and write_deny_prefixes
+def make_s3_backend(runtime, filesystem: dict = None, write_deny_prefixes: dict = None):
+    """Factory - receives Runtime from deepagents and optional filesystem dictionary and write_deny_prefixes."""
+    return S3Backend(runtime, filesystem=filesystem, write_deny_prefixes=write_deny_prefixes)
 
