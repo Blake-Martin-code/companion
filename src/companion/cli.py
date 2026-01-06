@@ -3,7 +3,6 @@ from companion.tools.source_tools import WriteSourcesTool, EditSourcesTool, Sour
 from deepagents.backends import CompositeBackend, StateBackend, StoreBackend
 from langchain_core.messages import AIMessage, ToolMessage, AIMessageChunk
 from companion.backend.filesystem import make_user_filesystem_backend
-from companion.helpers.terminal_printer import TerminalDictPrinter
 from companion.states.state_objects import ChatAgentContext
 from companion.managers.cli_manager import CompanionCLI
 from langgraph.checkpoint.memory import MemorySaver
@@ -32,8 +31,6 @@ MODEL_ID = os.getenv("MODEL_ID")
 MODEL_URL = os.getenv("MODEL_URL")
 
 tavily_client = TavilyClient(api_key=TAVILY_API_KEY)
-
-printer = TerminalDictPrinter()
 
 
 # Web search tool
@@ -174,3 +171,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

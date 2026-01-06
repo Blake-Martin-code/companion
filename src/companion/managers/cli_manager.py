@@ -149,45 +149,51 @@ class CompanionCLI:
 
         current_tool_id = None
         streaming = False
+        
+        printer.start()
+        try:
+            for event in self.agent.stream({"messages": [{"role": "user", "content": user_input}]}, stream_mode=self.stream_mode, config=self.config, subgraphs=True, context=self.context):
+                # print(event, "\n------")
+                tool = event[0]
+                tool_id = event[0][0].split(":")[-1] if tool else None
+                event_type = event[1]
+                event = event[2]
+                if tool_id is not None:
+                    if current_tool_id != tool_id:
+                        printer.set_starting_point()
+                    current_tool_id = tool_id
+                    
+                # continue
 
-        for event in self.agent.stream({"messages": [{"role": "user", "content": user_input}]}, stream_mode=self.stream_mode, config=self.config, subgraphs=True, context=self.context):
-            # print(event, "\n------")
-            tool = event[0]
-            tool_id = event[0][0].split(":")[-1] if tool else None
-            event_type = event[1]
-            event = event[2]
-            if tool_id is not None:
-                if current_tool_id != tool_id:
-                    printer.set_starting_point()
-                current_tool_id = tool_id
-                
-            # continue
+                if tool is not None and tool_id is not None:
+                    if streaming:
+                        streaming = False
+                        printer.end_stream()
+                    tool_calls = self.extract_subagent_tool(tool_id, event)
+                    if tool_calls:
+                        for tool_call in tool_calls or []:
+                            self.print_subagent_toolcalls(tool_call)
 
-            if tool is not None and tool_id is not None:
-                if streaming:
-                    streaming = False
-                    printer.end_stream()
-                tool_calls = self.extract_subagent_tool(tool_id, event)
-                if tool_calls:
+                elif event_type == "updates":
+                    if streaming:
+                        streaming = False
+                        printer.end_stream()
+                    content, tool_calls = self.extract_updates(event)
+                    
                     for tool_call in tool_calls or []:
-                        self.print_subagent_toolcalls(tool_call)
-
-            elif event_type == "updates":
-                if streaming:
-                    streaming = False
-                    printer.end_stream()
-                content, tool_calls = self.extract_updates(event)
+                        self.print_main_agent_toolcalls(tool_call)
                 
-                for tool_call in tool_calls or []:
-                    self.print_main_agent_toolcalls(tool_call)
-            
-            elif event_type == "messages":
-                message_event = event[0]
-                if isinstance(message_event, AIMessageChunk):
-                    if not streaming:
-                        streaming = True
-                        printer.stream_token("Agent: ", color = "green")
-                    printer.stream_token(message_event.content, color = "green")
+                elif event_type == "messages":
+                    message_event = event[0]
+                    if isinstance(message_event, AIMessageChunk):
+                        if not streaming:
+                            streaming = True
+                            printer.stream_token("Agent: ", color = "green")
+                        printer.stream_token(message_event.content, color = "green")
+        finally:
+            if streaming:
+                printer.end_stream()
+            printer.stop()
 
 
     def list_directory(self):
