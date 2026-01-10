@@ -137,7 +137,7 @@ class CustomFilesystemBackend(BackendProtocol):
     # ========== REQUIRED BackendProtocol METHODS ==========
     
     def ls_info(self, path: str = "/") -> List[FileInfo]:
-        """List files under path; build FileInfo entries (path, size, modified_at)."""
+        """List files under path recursively; build FileInfo entries (path, size, modified_at)."""
         try:
             physical_path = Path(self._key(path))
         except ValueError as e:
@@ -149,7 +149,7 @@ class CustomFilesystemBackend(BackendProtocol):
             if not physical_path.exists():
                 return []
                 
-            for child in physical_path.iterdir():
+            for child in physical_path.rglob('*'):
                 if child.is_file():  # Only files
                     stat = child.stat()
                     entries.append(FileInfo(
