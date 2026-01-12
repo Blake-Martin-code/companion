@@ -1,4 +1,16 @@
-from langchain_core.tools import StructuredTool
+from collections.abc import Awaitable, Callable, Sequence
+from typing import Annotated, Literal, NotRequired
+
+from langchain.agents.middleware.types import (
+    AgentMiddleware,
+    ModelRequest,
+    ModelResponse,
+)
+from langchain_core.tools import BaseTool, StructuredTool
+from deepagents.backends.protocol import (
+    EditResult,
+    WriteResult,
+)
 from langchain.tools import ToolRuntime
 from pydantic import BaseModel, Field
 from urllib.parse import urlparse
@@ -11,8 +23,9 @@ from minio import Minio
 from io import BytesIO
 import json
 import os
+import re
 
-load_dotenv(override=True, dotenv_path="/home/blake-martin/Desktop/repos/companion/.env")
+load_dotenv(override=True, dotenv_path=".env")
 
 
 class SourceToolInput(BaseModel):
@@ -318,3 +331,47 @@ class EditSourcesToolS3(BaseSourceToolS3):
         except Exception as e:
             return f"❌ Append failed: {e}"
 
+
+
+class SourceToolMiddlewareS3(AgentMiddleware):
+    """Middleware for source tools."""
+    
+    def __init__(self):
+        super().__init__()
+
+        self.tools = self._get_source_tools()
+
+    def _get_source_tools(self) -> list[BaseTool]:
+        """Get all source tools."""
+        
+        self.write_tool = WriteSourcesToolS3()
+        self.edit_tool = EditSourcesToolS3()
+
+        write_sources = StructuredTool.from_function(
+            func=self.write_tool.write_sources,
+            name="write_sources",
+            description="Write a new .jsonl source file containing extracted content from multiple URLs.",
+            args_schema=SourceToolInput
+        )
+        
+        edit_sources = StructuredTool.from_function(
+            func=self.edit_tool.edit_sources,
+            name="edit_sources",
+            description="Append new extracted sources to an existing .jsonl file.",
+            args_schema=SourceToolInput
+        )
+
+        return [write_sources, edit_sources]
+
+    def wrap_model_call(
+        self,
+        request: ModelRequest,
+        handler: Callable[[ModelRequest], ModelResponse],
+    ) -> ModelResponse:
+        """Update System Prompt"""
+
+        # request = request.override(
+        #     system_prompt="\n\n".join([request.system_prompt, self.system_prompt])
+        # )
+
+        return handler(request)

@@ -1,8 +1,8 @@
-# from companion.tools.source_tools_s3 import WriteSourcesToolS3, EditSourcesToolS3, SourceToolInput
-from companion.tools.source_tools import WriteSourcesTool, EditSourcesTool, SourceToolInput
 from deepagents.backends import CompositeBackend, StateBackend, StoreBackend
 from langchain_core.messages import AIMessage, ToolMessage, AIMessageChunk
 from companion.backend.filesystem import make_user_filesystem_backend
+from companion.tools.source_tools_s3 import SourceToolMiddlewareS3
+from companion.tools.source_tools import SourceToolMiddleware
 from companion.states.state_objects import ChatAgentContext
 from companion.managers.cli_manager import CompanionCLI
 from companion.tools.web_search import internet_search
@@ -19,7 +19,6 @@ import subprocess
 import argparse
 import warnings
 import os
-
 
 warnings.filterwarnings("ignore", message=".*Pydantic serializer warnings.*")
 
@@ -69,34 +68,18 @@ research_instructions = open(os.path.join(prompts_dir, "research.md"), "r").read
 
 report_instructions = open(os.path.join(prompts_dir, "report.md"), "r").read().format(default_directory_structure=filesystem_structure_prompt)
 
-# Instantiate source tool services
-write_sources_service = WriteSourcesTool()
-edit_sources_service = EditSourcesTool()
-
-# write_sources_service = WriteSourcesTool()
-# edit_sources_service = EditSourcesToolS3()
-
-# Create StructuredTool instances from the service methods
-write_sources = StructuredTool.from_function(
-    func=write_sources_service.write_sources,
-    name="write_sources",
-    description="Write a new .jsonl source file containing extracted content from multiple URLs.",
-    args_schema=SourceToolInput
-)
-
-edit_sources = StructuredTool.from_function(
-    func=edit_sources_service.edit_sources,
-    name="edit_sources",
-    description="Append new extracted sources to an existing .jsonl file.",
-    args_schema=SourceToolInput
-)
 
 research_subagent = {
     "name": "research-agent",
     "description": "Performs indepth research on a given topic and returns a breakdown of what was done, key findings, and files created.",
     "system_prompt": research_instructions,
-    "tools": [internet_search, write_sources, edit_sources],
-    # "model": "openai:gpt-4o",  # Optional override, defaults to main agent model
+    "tools": [
+        internet_search, 
+    ],
+    "middleware": [
+        SourceToolMiddleware(),
+        # SourceToolMiddlewareS3(),
+    ],
 }
 
 report_subagent = {
