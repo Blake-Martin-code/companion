@@ -4,8 +4,8 @@ from companion.backend.filesystem import make_user_filesystem_backend
 from companion.tools.source_tools_s3 import SourceToolMiddlewareS3
 from companion.tools.source_tools import SourceToolMiddleware
 from companion.states.state_objects import ChatAgentContext
+from companion.tools.web_search import WebSearchMiddleware
 from companion.managers.cli_manager import CompanionCLI
-from companion.tools.web_search import internet_search
 from langgraph.checkpoint.memory import MemorySaver
 from deepagents.backends import FilesystemBackend
 from companion.backend.s3 import make_s3_backend
@@ -73,10 +73,9 @@ research_subagent = {
     "name": "research-agent",
     "description": "Performs indepth research on a given topic and returns a breakdown of what was done, key findings, and files created.",
     "system_prompt": research_instructions,
-    "tools": [
-        internet_search, 
-    ],
+    "tools": [],
     "middleware": [
+        WebSearchMiddleware(),
         SourceToolMiddleware(),
         # SourceToolMiddlewareS3(),
     ],
