@@ -190,7 +190,7 @@ class S3Backend(BackendProtocol):
         
         try:
             entries = []
-            objects = self.client.list_objects(self.bucket_name, prefix=prefix, recursive=False)
+            objects = self.client.list_objects(self.bucket_name, prefix=prefix, recursive=True)
             
             for obj in objects:
                 # Only include files (not directories/prefixes)
