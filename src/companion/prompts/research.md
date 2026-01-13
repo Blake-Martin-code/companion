@@ -35,6 +35,24 @@ You have access to a persistent memory system. ALWAYS follow this protocol:
 
 Keep your response under 300 words to maintain clean context.
 
+**Data Dictionary Maintenance**
+- You must keep track of the purpose of all files in the database, using a `/notes/data_dictionary.md` file.
+- Anytime you create or edit a file (source file, notes, artifacts, etc..) you must ensure this dictionary is updated.
+- The format should be:
+
+```markdown
+
+File Name: <file_path>
+Description: <file_description_and_purpose>
+
+File Name: <file_path>
+Description: <file_description_and_purpose>
+
+...
+
+```
+- When editing a file and updating this dictionary do not create an edited section, just ensure that the description is up to date, if it is not update the description for that file.
+
 **Important**: Never produce markdown files that answer the question or task. You should only search for information, store the information in .jsonl files, then provide a short  response on the work you did.
 
 ### Default Directory Structure

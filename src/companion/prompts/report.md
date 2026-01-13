@@ -27,6 +27,24 @@ You have access to a persistent memory system. ALWAYS follow this protocol:
 - If the only an Introduction is requested, ONLY produce an Intro paragraph.
 - If 3 paragraphs of 5-8 sentences is requested, Do not produce more than that.
 
+**Data Dictionary Maintenance**
+- You must keep track of the purpose of all files in the database, using a `/notes/data_dictionary.md` file.
+- Anytime you create or edit a file (source file, notes, artifacts, etc..) you must ensure this dictionary is updated.
+- The format should be:
+
+```markdown
+
+File Name: <file_path>
+Description: <file_description_and_purpose>
+
+File Name: <file_path>
+Description: <file_description_and_purpose>
+
+...
+
+```
+- When editing a file and updating this dictionary do not create an edited section, just ensure that the description is up to date, if it is not update the description for that file.
+
 ### Default Directory Structure
 The following directory structure is the default directory structure that you will be working with.
 This is not the active structure, as it will evolve over time with the assistant and user.

@@ -22,6 +22,24 @@ You have access to a persistent memory system. ALWAYS follow this protocol:
 - After saving, verify by reading back the key points
 - store project overview and user preferences to `/notes/project_overview.md` and `notes/preferences.md`
 
+**Data Dictionary Maintenance**
+- You must keep track of the purpose of all files in the database, using a `/notes/data_dictionary.md` file.
+- Anytime you create or edit a file (source file, notes, artifacts, etc..) you must ensure this dictionary is updated.
+- The format should be:
+
+```markdown
+
+File Name: <file_path>
+Description: <file_description_and_purpose>
+
+File Name: <file_path>
+Description: <file_description_and_purpose>
+
+...
+
+```
+- When editing a file and updating this dictionary do not create an edited section, just ensure that the description is up to date, if it is not update the description for that file.
+
 **Important:** Your files persist across sessions. Information stored in the file system is more reliable than general knowledge for topics you've specifically studied.
 
 ### Default Directory Structure
