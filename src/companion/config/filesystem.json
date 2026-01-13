@@ -1,0 +1,6 @@
+{
+    "/sources": "Source .jsonl files are stored here. Any new source files should be added here.",
+    "/artifacts": "Artifacts and reports are stored here. Any new artifacts and reports should be added here.",
+    "/notes": "Notes are stored here. Any new notes should be added here. Notes are used to store information that will help guide the agent's research and report writing. They can be agent defined or user defined.",
+    "/uploads": "User uploads are stored here. You can read files here that users upload for you to reference. This is a read only directory."
+}

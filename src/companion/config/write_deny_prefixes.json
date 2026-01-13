@@ -1,0 +1,4 @@
+{
+    "sources": "This directory is used to store source .jsonl files. Only the write_sources and edit_sources tools can write to this directory.",
+    "uploads": "This directory is used to store user uploads. This is a read only directory."
+}
