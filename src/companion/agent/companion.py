@@ -19,6 +19,7 @@ from pathlib import Path
 import subprocess
 import argparse
 import warnings
+import httpx
 import json
 import os
 
@@ -29,7 +30,22 @@ load_dotenv(override=True, dotenv_path=".env")
 API_KEY = os.getenv("API_KEY")
 MODEL_ID = os.getenv("MODEL_ID")
 MODEL_URL = os.getenv("MODEL_URL")
+USE_SSL = os.getenv("USE_SSL", "false")
 
+if USE_SSL is not True:
+
+    import requests
+    import urllib3
+
+    urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+    original_request = requests.Session.request
+
+    def patched_request(self, *args, **kwargs):
+        kwargs['verify'] = False
+        return original_request(self, *args, **kwargs)
+
+    requests.Session.request=patched_request
+    
 
 class CompanionAgent:
 
@@ -45,7 +61,9 @@ class CompanionAgent:
             model=MODEL_ID,
             openai_api_base=MODEL_URL,
             openai_api_key=API_KEY,
-            temperature=0.15
+            temperature=0.15,
+            http_client=httpx.Client(verify=False, timeout=30.0) if USE_SSL == "false" else None,
+            http_async_client=httpx.AsyncClient(verify=False, timeout=30.0) if USE_SSL == "false" else None,
         )
 
         self._create_instructions_prompts()

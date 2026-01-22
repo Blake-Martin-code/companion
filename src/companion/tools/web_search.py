@@ -12,6 +12,23 @@ from pydantic import BaseModel, Field
 
 load_dotenv(override=True, dotenv_path=".env")
 
+USE_SSL = os.getenv("USE_SSL", "false")
+
+if USE_SSL is not True:
+
+    import requests
+    import urllib3
+
+    urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+    original_request = requests.Session.request
+
+    def patched_request(self, *args, **kwargs):
+        kwargs['verify'] = False
+        return original_request(self, *args, **kwargs)
+
+    requests.Session.request=patched_request
+
+
 class WebSearchInput(BaseModel):
     """Input schema for web search."""
     query: str = Field(description="The search query")
