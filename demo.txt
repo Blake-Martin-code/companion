@@ -7,6 +7,6 @@
 
 
 1. 
-I need to do research on the top 3 frogs to keep as pets. Spin up a research-agent to determine the top 3 frogs to keep as pets. Then for each of those frogs spin up an individual research-agent to determine their habitat, unique characteristics, and diet. Do not create a report, just focus on the research.
+I need to do research on the top 3 frogs to keep as pets. Spin up a research-agent to determine the top 3 frogs to keep as pets. Then for each of those frogs spin up an individual research-agent (sequentially) to determine their habitat, unique characteristics, and diet. Do not create a report, just focus on the research.
 
 2. Excellent. Now create me a detailed report that covers each of these frogs and how to care for them.
