@@ -4,6 +4,7 @@ from companion.backend.filesystem import make_user_filesystem_backend
 from companion.tools.source_tools_s3 import SourceToolMiddlewareS3
 from companion.tools.source_tools import SourceToolMiddleware
 from companion.states.state_objects import ChatAgentContext
+from langchain_aws import ChatBedrock, ChatBedrockConverse
 from companion.tools.web_search import WebSearchMiddleware
 from companion.managers.cli_manager import CompanionCLI
 from langgraph.checkpoint.memory import MemorySaver
@@ -32,6 +33,13 @@ MODEL_ID = os.getenv("MODEL_ID")
 MODEL_URL = os.getenv("MODEL_URL")
 USE_SSL = os.getenv("USE_SSL", "false")
 
+cert_path = os.environ['CERT_PATH']
+if not Path(cert_path).exists():
+    raise FileNotFoundError(f"Certificate not found: {cert_path}")
+
+os.environ['AWS_CA_BUNDLE'] = cert_path
+os.environ['REQUESTS_CA_BUNDLE'] = cert_path
+
 if USE_SSL is not True:
 
     import requests
@@ -57,13 +65,18 @@ class CompanionAgent:
 
         self.filesystem_structure_prompt = self._create_filesystem_structure_prompts(self.file_system)
         
-        self.llm = ChatOpenAI(
-            model=MODEL_ID,
-            openai_api_base=MODEL_URL,
-            openai_api_key=API_KEY,
-            temperature=0.15,
-            http_client=httpx.Client(verify=False, timeout=30.0) if USE_SSL == "false" else None,
-            http_async_client=httpx.AsyncClient(verify=False, timeout=30.0) if USE_SSL == "false" else None,
+        # self.llm = ChatOpenAI(
+        #     model=MODEL_ID,
+        #     openai_api_base=MODEL_URL,
+        #     openai_api_key=API_KEY,
+        #     temperature=0.15,
+        #     http_client=httpx.Client(verify=False, timeout=30.0) if USE_SSL == "false" else None,
+        #     http_async_client=httpx.AsyncClient(verify=False, timeout=30.0) if USE_SSL == "false" else None,
+        # )
+        self.llm = ChatBedrockConverse(
+            model_id=MODEL_ID,
+            region_name=os.environ['AWS_REGION'],
+            credentials_profile_name=os.environ['AWS_PROFILE'],
         )
 
         self._create_instructions_prompts()

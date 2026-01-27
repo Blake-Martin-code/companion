@@ -189,7 +189,8 @@ class CompanionCLI:
                         if not streaming:
                             streaming = True
                             printer.stream_token("Agent: ", color = "green")
-                        printer.stream_token(message_event.content, color = "green")
+                        if message_event.content and message_event.content[-1].get('type') == 'text':
+                            printer.stream_token(message_event.content[-1].get('text'), color = "green")
         finally:
             if streaming:
                 printer.end_stream()

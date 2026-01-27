@@ -7,6 +7,36 @@
 
 
 1. 
-I need to do research on the top 3 frogs to keep as pets. Spin up a research-agent to determine the top 3 frogs to keep as pets. Then for each of those frogs spin up an individual research-agent to determine their habitat, unique characteristics, and diet. Do not create a report, just focus on the research.
+I need to do research on the top 3 frogs to keep as pets. Spin up a research-agent to determine the top 3 frogs to keep as pets. Then for each of those frogs spin up an individual research-agent (sequentially) to determine their habitat, unique characteristics, and diet. Do not create a report, just focus on the research.
 
 2. Excellent. Now create me a detailed report that covers each of these frogs and how to care for them.
+
+
+
+
+I need to conduct research on AI investment and development in defense and national security. Spin up a research-agent to identify the top 3 countries leading AI military investment and development (including the United States). Then for each of those countries, spin up an individual research-agent (sequentially) to determine:
+
+1. Total AI defense spending and major funding initiatives
+2. Key AI military applications and programs being developed (specific contracts)
+3. Strategic objectives and how these investments position them in the global AI arms race
+4. Projected impact on future warfare capabilities and doctrine
+
+Do not create a report, just focus on the research.
+
+
+
+Excellent, I need a report for the research I have done.
+
+I need a report that has:
+
+1. introduction
+2. A section for each country, answering the following:
+    a. Total AI defense spending and major funding initiatives
+    b. Key AI military applications and programs being developed (specific contracts)
+    c. Strategic objectives and how these investments position them in the global AI arms race
+    d. Projected impact on future warfare capabilities and doctrine
+3. conclusion
+
+For the introduction, country sections, and conclusion, spin up an individual report agent for each section (sequentially). 
+Ensure the report agent only reads the necessary sources files, as to avoid overfilling the context window. You can do this by only reading specific line counts and by only reading the necessary source files.
+
