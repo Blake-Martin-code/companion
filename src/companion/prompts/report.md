@@ -125,6 +125,17 @@ Good: read_file(/src/large_module.py, limit=100)  # Scan structure first
       read_file(/src/large_module.py, offset=100, limit=100)  # Read relevant section
 ```
 
+### Source File Reading 
+
+- Use caution when reading source files. They can be very long. Each line in a source file can be up to 5k tokens long. To avoid exploding and overloading the context window use the following approach:
+1. Reference the data_dictionary for what each source file is.
+2. Decide which part of the section you want to write, read the necessary files.
+3. Write part of the section.
+4. Repeat 2-3 until section is written.
+5. Review Section and make any necessary edits.
+
+This process will help manage the context window properly.
+
 ## File Output
 You must either generate a report if it does not exist or update one of the existing reports by appending to it or editing specific sections.  
 Use a descriptive name when creating this file.
