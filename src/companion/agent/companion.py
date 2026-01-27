@@ -1,3 +1,4 @@
+from langchain.agents.middleware import ContextEditingMiddleware, ClearToolUsesEdit
 from deepagents.backends import CompositeBackend, StateBackend, StoreBackend
 from langchain_core.messages import AIMessage, ToolMessage, AIMessageChunk
 from companion.backend.filesystem import make_user_filesystem_backend
@@ -112,6 +113,14 @@ class CompanionAgent:
                 WebSearchMiddleware(),
                 SourceToolMiddleware(),
                 # SourceToolMiddlewareS3(),
+                ContextEditingMiddleware(
+                    edits=[
+                        ClearToolUsesEdit(
+                            trigger=100_000,
+                            keep=5
+                        )
+                    ]
+                )
             ],
         }
 
@@ -120,6 +129,16 @@ class CompanionAgent:
             "description": "Expert at report writing and editing. Excels at using the information stored in the file system to generate and edit reports.",
             "system_prompt": self.report_instructions,
             "tools": [],
+            "middleware": [
+                ContextEditingMiddleware(
+                    edits=[
+                        ClearToolUsesEdit(
+                            trigger=100_000,
+                            keep=5
+                        )
+                    ]
+                )
+            ],
         }
 
         # create local memory checkpointer
@@ -141,6 +160,16 @@ class CompanionAgent:
             backend=backend_factory,
             checkpointer=checkpointer,
             context_schema=ChatAgentContext,
+            middleware=[
+                ContextEditingMiddleware(
+                    edits=[
+                        ClearToolUsesEdit(
+                            trigger=100_000,
+                            keep=15
+                        )
+                    ]
+                )
+            ]
         )
 
     def get_agent(self):
