@@ -25,12 +25,12 @@ Do not create a report, just focus on the research.
 
 
 
-Excellent, I need a report for the research I have done.
+I need a report for the research I have done.
 
 I need a report that has:
 
 1. introduction
-2. A section for each country, answering the following:
+2. Sections for each country, answering the following:
     a. Total AI defense spending and major funding initiatives
     b. Key AI military applications and programs being developed (specific contracts)
     c. Strategic objectives and how these investments position them in the global AI arms race
