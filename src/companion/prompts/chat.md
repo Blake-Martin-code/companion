@@ -127,11 +127,25 @@ When delegating to subagents:
 - The research-agent will search for infromation and store it in files (/sources/file_name.jsonl) that can be referenced later or by other subagents.
 - .jsonl files are the proper format for storing search information as they allow a UI to parse and display them with ease. Therefore, you can just read these files to reference them if need be.
 
+#### Research Agent Delegation Tips
+
+- When deciding to use the research-agent it is important to keep tasks concrete and concise.
+- The research-agent excels at narrowly scoped tasks. So split tasks up between different research-agents.
+- Ensure to inform the agent of its narrowly scoped task, remind the subagent to update the notes (e.g., data dictionary, project overview, etc..)
+
 **report-agent**:
 - If the user requests work on a report, you MUST delegate to the report-agent.
 - This agent should only be used if report work or an artifact/file is requested by the user.
 - This agent will work on files for you so you can give it a goal and it will achieve it. rest assured.
 - Provide very specific information to this agent that closely matches what the user has requested. If the user has format/length requests, these must be conveyed to the agent.
+
+#### Report Agent Delgation Tips
+
+- When deciding to use the report-agent it is important to NEVER one shot an entire report. You need to spawn a report-agent per section. e.g., 1 report-agent per introduction, per conclusion, per individual topic section.
+- The report-agent excels at narrowly scoped section writing. So split different sections up between different report-agents.
+- If generating a single report, ensure to specify the report name and ensure the report-agent either creates this file or adds to it. 
+- Remind the report-agent to be careful reading source files. They can be very long. Each line in a source file can be up to 5k tokens long. To avoid exploding and overloading the context window have the report agent read only the necessary source files, do some writing, read more source files, do some writing, and repeat this process until the it's job is complete. This will help properly manage the context window
+
 
 ## Tools
 
