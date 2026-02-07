@@ -2,6 +2,10 @@
 
 **Companion** is an advanced AI agent system designed to assist with deep research, analysis, and report writing. It operates as a persistent companion that learns and stores information using a structured file system.
 
+The purpose of **Companion** is to bridge the gap between the industry standard "Chat Bots" and the "Overkill Deep Researchers" that often acompany them. 
+
+**Companion** meets in the middle. Allowing a user to do deeper controlled research, whilst maintaining a collection of source information found. **Companion** offers the ability to spin up parallel or sequential agents to research and write.
+
 ## Core Features
 
 -   **Deep Research:** Capable of performing iterative internet research using Tavily Search to gather comprehensive information on topics.
@@ -25,4 +29,8 @@
 ## Usage
 
 The system is designed to be run as a CLI application where users can interact with the agent, which then autonomously plans and executes research tasks, updates its persistent memory, and generates reports.
+
+## Demo
+
+Try the 2 prompts in the demo.md file.
 
