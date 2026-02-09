@@ -1,5 +1,6 @@
 from deepagents.backends.protocol import BackendProtocol, WriteResult, EditResult
 from deepagents.backends.utils import FileInfo, GrepMatch
+from deepagents.backends import CompositeBackend
 from pathlib import Path
 from typing import List
 import os
@@ -12,12 +13,14 @@ logger = logging.getLogger(__name__)
 class CustomFilesystemBackend(BackendProtocol):
     """Custom backend that stores files in user/session-specific directories."""
     
-    def __init__(self, runtime, virtual_mode: bool = True, max_file_size_mb: int = 10, filesystem: dict = None, write_deny_prefixes: dict = None):
+    def __init__(self, runtime, virtual_mode: bool = True, max_file_size_mb: int = 10, filesystem: dict = None, write_deny_prefixes: dict = None, init_filesystem: bool = True, read_only: bool = False, path_prefix: str = ""):
         self.runtime = runtime
         self.virtual_mode = virtual_mode
         self.max_file_size_mb = max_file_size_mb
         self.filesystem = filesystem or {}
         self.write_deny_prefixes = write_deny_prefixes or {}
+        self.read_only = read_only
+        self.path_prefix = path_prefix.strip('/')
         
         self._get_context_values()
         try:
@@ -29,7 +32,8 @@ class CustomFilesystemBackend(BackendProtocol):
             self.root_path = self.root_path.resolve()
             
             # Create filesystem directories from the provided dictionary
-            self._initialize_filesystem_directories()
+            if init_filesystem:
+                self._initialize_filesystem_directories()
         except Exception as e:
             logger.error(f"Failed to initialize filesystem backend: {e}", exc_info=True)
             raise
@@ -98,6 +102,13 @@ class CustomFilesystemBackend(BackendProtocol):
         
         # Clean path: strip leading/trailing slashes, normalize
         clean_path = path_str.strip().lstrip('/')
+        
+        # Prepend path_prefix if configured (for CompositeBackend routing)
+        if self.path_prefix:
+            if clean_path:
+                clean_path = f"{self.path_prefix}/{clean_path}"
+            else:
+                clean_path = self.path_prefix
         
         if not clean_path or clean_path in ['.', '/']:
             return str(self.root_path)
@@ -248,6 +259,9 @@ class CustomFilesystemBackend(BackendProtocol):
     def write(self, file_path: str, content: str) -> WriteResult:
         """Create new file (create-only semantics)."""
         # Check if write is denied for this path
+        if self.read_only:
+            print(f"Write failed for {file_path}: This directory is read only")
+            return WriteResult(path=file_path, error="This directory is read only")
         deny_error = self._check_write_denied(file_path)
         if deny_error:
             return WriteResult(path=file_path, error=deny_error)
@@ -278,6 +292,9 @@ class CustomFilesystemBackend(BackendProtocol):
     def edit(self, file_path: str, old_string: str, new_string: str, replace_all: bool = False) -> EditResult:
         """Read → replace (first or all) → write → return occurrences."""
         # Check if write is denied for this path
+        if self.read_only:
+            print(f"Edit failed for {file_path}: This directory is read only")
+            return EditResult(path=file_path, occurrences=0, error="This directory is read only")
         deny_error = self._check_write_denied(file_path)
         if deny_error:
             return EditResult(path=file_path, occurrences=0, error=deny_error)
@@ -313,3 +330,18 @@ class CustomFilesystemBackend(BackendProtocol):
 def make_user_filesystem_backend(runtime, filesystem: dict = None, write_deny_prefixes: dict = None):
     """Factory - receives Runtime from deepagents and optional filesystem dictionary and write_deny_prefixes."""
     return CustomFilesystemBackend(runtime, filesystem=filesystem, write_deny_prefixes=write_deny_prefixes)
+
+def make_composite_filesystem_backend(runtime, filesystem: dict = None, write_deny_prefixes: dict = None):
+    """Factory - receives Runtime from deepagents and optional filesystem dictionary and write_deny_prefixes."""
+    return CompositeBackend(
+        default=CustomFilesystemBackend(runtime, filesystem=filesystem, write_deny_prefixes=write_deny_prefixes, read_only=True),
+        routes={
+            "/sources/": CustomFilesystemBackend(runtime, filesystem=filesystem, write_deny_prefixes=write_deny_prefixes, init_filesystem=False, path_prefix="sources"),
+            "/artifacts/": CustomFilesystemBackend(runtime, filesystem=filesystem, write_deny_prefixes=write_deny_prefixes, init_filesystem=True, path_prefix="artifacts"),
+            "/notes/": CustomFilesystemBackend(runtime, filesystem=filesystem, write_deny_prefixes=write_deny_prefixes, init_filesystem=False, path_prefix="notes"),
+            "/uploads/": CustomFilesystemBackend(runtime, filesystem=filesystem, write_deny_prefixes=write_deny_prefixes, init_filesystem=False, path_prefix="uploads",
+            read_only=True),
+            "/drive/": CustomFilesystemBackend(runtime, filesystem=filesystem, write_deny_prefixes=write_deny_prefixes, init_filesystem=False, path_prefix="drive",
+            read_only=True),
+        }
+    )

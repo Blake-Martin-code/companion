@@ -23,6 +23,8 @@ import warnings
 import json
 import os
 
+from companion.backend.filesystem import make_composite_filesystem_backend
+
 warnings.filterwarnings("ignore", message=".*Pydantic serializer warnings.*")
 
 load_dotenv(override=True, dotenv_path=".env")
@@ -114,7 +116,8 @@ class CompanionAgent:
         checkpointer = MemorySaver()
 
         # Create a backend factory that includes the filesystem dictionary
-        backend_factory = lambda runtime: make_user_filesystem_backend(runtime, filesystem=self.file_system, write_deny_prefixes=self.write_deny_prefixes)
+        backend_factory = lambda runtime: make_composite_filesystem_backend(runtime, filesystem=self.file_system, write_deny_prefixes=self.write_deny_prefixes)
+        # backend_factory = lambda runtime: make_user_filesystem_backend(runtime, filesystem=self.file_system, write_deny_prefixes=self.write_deny_prefixes)
         # backend_factory = lambda runtime: make_s3_backend(runtime, filesystem=filesystem, write_deny_prefixes=write_deny_prefixes)
 
         self.agent = create_deep_agent(
