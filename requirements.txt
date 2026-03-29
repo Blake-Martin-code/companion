@@ -4,6 +4,7 @@ langchain-openai
 deepagents
 setuptools
 pydantic
+pydantic-settings
 python-dotenv
 tavily
 minio

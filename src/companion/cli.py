@@ -7,11 +7,12 @@ import os
 import sys
 
 from companion.agent.companion import CompanionAgent
+from companion.config import get_settings
 
 
 def get_root_dir():
     """Ensure ROOT_DIR is set and return it."""
-    root_dir = os.getenv("ROOT_DIR")
+    root_dir = get_settings().root_dir
     if not root_dir:
         print("Error: ROOT_DIR environment variable is not set.")
         sys.exit(1)

@@ -16,16 +16,13 @@ from pydantic import BaseModel, Field
 from urllib.parse import urlparse
 from minio.error import S3Error
 from tavily import TavilyClient
-from dotenv import load_dotenv
+from companion.config import get_settings
 from datetime import datetime
 from typing import List
 from minio import Minio
 from io import BytesIO
 import json
-import os
 import re
-
-load_dotenv(override=True, dotenv_path=".env")
 
 
 class SourceToolInput(BaseModel):
@@ -39,9 +36,10 @@ class BaseSourceToolS3:
     
     def __init__(self):
         """Initialize the base source tool with Tavily client and MinIO configuration."""
-        self.api_key = os.getenv("TAVILY_API_KEY")
-        self.bucket_name = os.getenv("BUCKET")
-        self.minio_url = os.getenv("MINIO_URL")
+        settings = get_settings()
+        self.api_key = settings.tavily_api_key
+        self.bucket_name = settings.bucket
+        self.minio_url = settings.minio_url
         self.tavily_client = TavilyClient(api_key=self.api_key)
         
         if not self.bucket_name:

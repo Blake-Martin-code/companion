@@ -1,5 +1,6 @@
 from deepagents.backends.protocol import BackendProtocol, WriteResult, EditResult
 from deepagents.backends.utils import FileInfo, GrepMatch
+from companion.config import get_settings
 from urllib.parse import urlparse
 from minio.error import S3Error
 from pathlib import Path
@@ -44,8 +45,9 @@ class S3Backend(BackendProtocol):
             
             self.user_id = context.get("user_id")
             self.session_id = context.get("session_id")
-            self.bucket_name = os.getenv("BUCKET")
-            self.minio_url = os.getenv("MINIO_URL")
+            s = get_settings()
+            self.bucket_name = s.bucket
+            self.minio_url = s.minio_url
             
             if not self.bucket_name:
                 raise ValueError("BUCKET environment variable is required")
@@ -56,8 +58,9 @@ class S3Backend(BackendProtocol):
             logger.error(f"Error getting context values: {e}", exc_info=True)
             self.user_id = "default_user"
             self.session_id = "default_session"
-            self.bucket_name = os.getenv("BUCKET", "default-bucket")
-            self.minio_url = os.getenv("MINIO_URL", "http://minioadmin:minioadmin@localhost:9000")
+            s = get_settings()
+            self.bucket_name = s.bucket or "default-bucket"
+            self.minio_url = s.minio_url or "http://minioadmin:minioadmin@localhost:9000"
     
     def _initialize_minio_client(self):
         """Initialize MinIO client from MINIO_URL with embedded credentials."""

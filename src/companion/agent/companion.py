@@ -6,6 +6,7 @@ from companion.tools.source_tools_s3 import SourceToolMiddlewareS3
 from companion.tools.source_tools import SourceToolMiddleware
 from companion.states.state_objects import ChatAgentContext
 from companion.tools.web_search import WebSearchMiddleware
+from companion.tools.internet_tools_middleware import InternetToolsMiddleware
 from companion.managers.cli_manager import CompanionCLI
 from langgraph.checkpoint.memory import MemorySaver
 from deepagents.backends import FilesystemBackend
@@ -14,28 +15,22 @@ from langgraph.store.memory import InMemoryStore
 from langchain_core.tools import StructuredTool
 from deepagents import create_deep_agent
 from langchain_openai import ChatOpenAI
-from dotenv import load_dotenv
+from companion.config import get_settings
 from typing import Literal
 from pathlib import Path
 import subprocess
 import argparse
 import warnings
 import json
-import os
 
 warnings.filterwarnings("ignore", message=".*Pydantic serializer warnings.*")
-
-load_dotenv(override=True, dotenv_path=".env")
-
-API_KEY = os.getenv("API_KEY")
-MODEL_ID = os.getenv("MODEL_ID")
-MODEL_URL = os.getenv("MODEL_URL")
 
 
 class CompanionAgent:
 
     def __init__(self):
         self.package_root = Path(__file__).resolve().parent.parent
+        settings = get_settings()
 
         self.file_system = json.load(open(self.package_root / "config" / "filesystem.json"))
         self.write_deny_prefixes = json.load(open(self.package_root / "config" / "write_deny_prefixes.json"))
@@ -43,9 +38,9 @@ class CompanionAgent:
         self.filesystem_structure_prompt = self._create_filesystem_structure_prompts(self.file_system)
         
         self.llm = ChatOpenAI(
-            model=MODEL_ID,
-            openai_api_base=MODEL_URL,
-            openai_api_key=API_KEY,
+            model=settings.model_id,
+            openai_api_base=settings.model_url,
+            openai_api_key=settings.api_key,
             temperature=0.15
         )
 
@@ -79,7 +74,9 @@ class CompanionAgent:
             "system_prompt": self.research_instructions,
             "tools": [],
             "middleware": [
-                WebSearchMiddleware(),
+                # WebSearchMiddleware(),
+                InternetToolsMiddleware(),
+                
                 SourceToolMiddleware(),
                 # SourceToolMiddlewareS3(),
                 ContextEditingMiddleware(

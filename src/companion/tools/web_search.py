@@ -1,7 +1,6 @@
 from tavily import TavilyClient
-from dotenv import load_dotenv
+from companion.config import get_settings
 from typing import Literal, Callable
-import os
 from langchain.agents.middleware.types import (
     AgentMiddleware,
     ModelRequest,
@@ -9,8 +8,6 @@ from langchain.agents.middleware.types import (
 )
 from langchain_core.tools import BaseTool, StructuredTool
 from pydantic import BaseModel, Field
-
-load_dotenv(override=True, dotenv_path=".env")
 
 class WebSearchInput(BaseModel):
     """Input schema for web search."""
@@ -24,7 +21,7 @@ class WebSearchTool:
     """Tool for web search."""
     
     def __init__(self):
-        self.api_key = os.getenv("TAVILY_API_KEY")
+        self.api_key = get_settings().tavily_api_key
         self.tavily_client = TavilyClient(api_key=self.api_key)
 
     def internet_search(

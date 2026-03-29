@@ -13,7 +13,6 @@ from companion.backend.s3 import make_s3_backend
 from langchain_core.tools import StructuredTool
 from deepagents import create_deep_agent
 from langchain_openai import ChatOpenAI
-from dotenv import load_dotenv
 from typing import Literal
 import subprocess
 import warnings

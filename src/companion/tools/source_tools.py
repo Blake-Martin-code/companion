@@ -14,15 +14,12 @@ from deepagents.backends.protocol import (
 from langchain.tools import ToolRuntime
 from pydantic import BaseModel, Field
 from tavily import TavilyClient
-from dotenv import load_dotenv
+from companion.config import get_settings
 from datetime import datetime
 from typing import List
 import json
 import os
 import re
-
-
-load_dotenv(override=True, dotenv_path=".env")
 
 
 class SourceToolInput(BaseModel):
@@ -36,8 +33,12 @@ class BaseSourceTool:
     
     def __init__(self):
         """Initialize the base source tool with Tavily client and configuration."""
-        self.api_key = os.getenv("TAVILY_API_KEY")
-        self.root_dir = os.path.join(os.getenv("ROOT_DIR"))
+        settings = get_settings()
+        self.api_key = settings.tavily_api_key
+        root = settings.root_dir
+        if not root:
+            raise ValueError("ROOT_DIR environment variable is not set.")
+        self.root_dir = os.path.join(root)
         self.tavily_client = TavilyClient(api_key=self.api_key)
     
     def dedupe_urls(self, urls: List[str]) -> List[str]:

@@ -1,5 +1,6 @@
 from deepagents.backends.protocol import BackendProtocol, WriteResult, EditResult
 from deepagents.backends.utils import FileInfo, GrepMatch
+from companion.config import get_settings
 from pathlib import Path
 from typing import List
 import os
@@ -44,7 +45,7 @@ class CustomFilesystemBackend(BackendProtocol):
             
             self.user_id = context.get("user_id")
             self.session_id = context.get("session_id")
-            self.base_root = os.getenv("ROOT_DIR", "/tmp/filesystem")
+            self.base_root = get_settings().root_dir or "/tmp/filesystem"
         except Exception as e:
             logger.error(f"Error getting context values: {e}", exc_info=True)
             self.user_id = "default_user"

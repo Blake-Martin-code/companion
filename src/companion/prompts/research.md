@@ -118,4 +118,14 @@ You MUST store source files inside the /sources directory, so you must pass /sou
 Bad:  read_file(/src/large_module.py)  # Floods context with 2000+ lines
 Good: read_file(/src/large_module.py, limit=100)  # Scan structure first
       read_file(/src/large_module.py, offset=100, limit=100)  # Read relevant section
+
+## Tools
+
+`internet_search`
+
+- Use this tool to search for information from the internet
+
+`fetch_url`
+
+- Use this tool to fetch the full page contents from a specified url
 ```
