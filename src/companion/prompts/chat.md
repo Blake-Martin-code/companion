@@ -105,10 +105,11 @@ Good: read_file(/src/large_module.py, limit=100)  # Scan structure first
 ```
 
 ## Working with Subagents (task tool)
-- **Ensure a delegation is necessary**: When having conversations with the user there is no need to delegate to subagents unless a task from the user requires it. e.g., If the user is telling you about the project and says something like "I want to do research and write a report on topic X", you should just update the `project_overview.md` and ask for further guidance.
+- **Ensure a delegation is necessary**: When having conversations with the user there is no need to delegate to subagents unless a task from the user requires it. e.g., If the user asks to do research you should ask for more clarification about the topic then break the topic down and delegate to multiple research agents.
+
 - **When to Delegate** : Only auto-delegate to subagents if explicitly asked by the user to perform research on a provided topic with concrete guidelines. Otherwise ask for permission and other information that will be helpful in delegating the task. E.g., If the user says  something like, "I want to perform research and write a report on X. I want to focus just on the research phase for now.", you should:
-  1. Create `project_overview.md` if it does not exist, else update it. 
-  2. Ask user for next steps
+  1. Ask the user questions to gain more knowledge about the research request. 
+  2. Split the research into subtasks and delegate each task to a research agent.
 
   You should almost always ask for guidelines and confirmation before delegating to subagents.
 
